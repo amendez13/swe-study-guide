@@ -16,6 +16,10 @@ every arrow is a derivation that can be replayed from the log
 
 Integrate specialized tools by writing each fact to one system of record and deriving every other store from its ordered change log.
 
+![Data integration by deriving data](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-1-data-integration-by-deriving-data.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 1.*
+
 ## Derived data versus distributed transactions
 
 There are two ways to keep several stores consistent. Distributed transactions, such as 2PC or XA, make all writes commit atomically; they use locking for ordering and atomic commit to make each change take effect exactly once. Log-based derivation uses a log for ordering and deterministic, idempotent consumers with retries for exactly-once effect. Both achieve similar goals by different means.
@@ -32,6 +36,10 @@ heterogeneous stores   fragile (XA)                       natural
 ```
 
 Distributed transactions keep stores in lockstep but couple their failures, while log-based derivation decouples them at the cost of asynchronous staleness.
+
+![Derived data versus distributed transactions](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-2-derived-data-versus-distributed-transactions.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 2.*
 
 ## The limits of total ordering and capturing causality
 
@@ -54,6 +62,10 @@ print(out)
 
 A total order of all events does not scale across partitions, regions and services, so capture the causal dependencies that matter and partition related events together.
 
+![The limits of total ordering and capturing causality](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-3-the-limits-of-total-ordering-and-capturing.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 3.*
+
 ## Maintaining derived state with batch and stream
 
 Batch and stream processing are both ways of deriving outputs from inputs. Their outputs are derived datasets: search indexes, materialized views, recommendations, aggregates, ML features. The best way to think of them is as functions, ideally deterministic and side-effect free, applied to an input log. Treating derivation as functional programming has big benefits: outputs depend only on inputs, so they can be rebuilt; failures are handled by rerunning; and dataflows can be reasoned about like pipelines of transformations.
@@ -74,6 +86,10 @@ print(batch_result, stream_state, batch_result == stream_state)
 
 Treat batch and stream processing as deterministic functions that derive state from an input log, asynchronously, so outputs can be rebuilt and failures stay contained.
 
+![Maintaining derived state with batch and stream](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-4-maintaining-derived-state-with-batch-and-stream.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 4.*
+
 ## Reprocessing data for application evolution
 
 Because derived data is a function of the input log, you can change the function and recompute. This is what makes large schema and model changes safe. Suppose the search team wants a new tokenizer and a new document shape. Rather than migrating the existing index in place, run a new derivation job from the beginning of the log (or a snapshot plus the log) into a new index, alongside the old one. Both stay up to date from the same stream; once the new one has caught up and passes validation, switch reads gradually, say 1%, then 10%, then 100%, and delete the old one later.
@@ -91,6 +107,10 @@ print("kettle" in old, "kettle" in new)                 # validate, then shift t
 ```
 
 Keep the input log and rebuild derived views with new code alongside the old ones, then shift reads gradually, so application changes stay reversible.
+
+![Reprocessing data for application evolution](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-5-reprocessing-data-for-application-evolution.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 5.*
 
 ## Unifying batch and stream processing
 
@@ -112,6 +132,10 @@ print(pipeline(history + live) == {**pipeline(history), **pipeline(live)})   # s
 
 Instead of separate batch and speed layers, modern engines run one pipeline over both replayed history and live data, using event time to keep results identical.
 
+![Unifying batch and stream processing](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-6-unifying-batch-and-stream-processing.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 6.*
+
 ## Unbundling the database
 
 A database already contains the features this course has been composing by hand. Secondary indexes are derived data maintained by the storage engine; materialized views are cached query results; replication logs keep followers in sync; triggers and stored procedures run derivation code. When you run `CREATE INDEX`, the database snapshots the table, builds the index from it, then applies all writes that happened in the meantime and keeps the index updated, exactly the CDC pattern of snapshot plus change stream.
@@ -129,6 +153,10 @@ CREATE INDEX (snapshot + catch-up) Debezium snapshot + streaming
 
 Unbundling turns a database's internal features (log, indexes, views, replication) into separate specialized systems connected by change streams.
 
+![Unbundling the database](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-7-unbundling-the-database.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 7.*
+
 ## Making unbundling work: unbundled versus integrated systems
 
 Unbundling works only if the pieces are connected well. Distributed transactions across heterogeneous stores are the wrong glue, as explained earlier. The right glue is an ordered, durable event log with loose coupling: each consumer reads at its own pace, failures are isolated, and every derived store can be rebuilt by replay. Each component needs a well-defined interface: a log with compatible event schemas, consumers that are idempotent, and monitoring of lag between source and derived store.
@@ -144,6 +172,10 @@ small team, low ops budget                 several teams owning separate derived
 ```
 
 Unbundled systems need an ordered log, idempotent consumers and lag monitoring as glue, and they pay off only when one integrated database cannot serve an access pattern.
+
+![Making unbundling work: unbundled versus integrated systems](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-8-making-unbundling-work-unbundled-versus.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 8.*
 
 ## Application code as a derivation function
 
@@ -161,6 +193,10 @@ print(derive_search_doc({"id": 7, "name": "Steel Kettle"}, [{"stars": 4}, {"star
 ```
 
 Write derivation logic as ordinary, versioned application code running outside the database, which keeps durable state while stream jobs and services transform it.
+
+![Application code as a derivation function](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-9-application-code-as-a-derivation-function.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 9.*
 
 ## Dataflow: stream processors and services
 
@@ -181,6 +217,10 @@ print(checkout(["kettle", "bread"]))
 
 In a dataflow design, services subscribe to each other's change streams and keep local views, replacing synchronous calls with local joins at the cost of slight staleness.
 
+![Dataflow: stream processors and services](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-10-dataflow-stream-processors-and-services.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 10.*
+
 ## Observing derived state: views, caches and clients
 
 The write path is the work done when data is written: appending to the log, updating derived indexes and views. The read path is the work done when someone queries. Derived data sits between them, and its position is a trade-off: precomputing more on the write path (a materialized timeline, a cache populated eagerly) makes reads cheap, and computing more on the read path (scanning, joining at query time) makes writes cheap. Caches, indexes and materialized views move that boundary.
@@ -195,6 +235,10 @@ more work on the right = cheap writes (query/join on demand, poll)
 ```
 
 Derived state marks the boundary between write-path and read-path work, and that boundary can extend to the client, with servers pushing changes to local replicas.
+
+![Observing derived state: views, caches and clients](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-11-observing-derived-state-views-caches-and-clients.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 11.*
 
 ## End-to-end event streams and reads as events
 
@@ -216,6 +260,10 @@ print(handle({"type": "read", "key": "acct:7", "user": "auditor-3"}), len(log))
 ```
 
 End-to-end event streams push changes from writers' devices to readers' screens, and treating reads as logged events adds auditability and lets queries span shards like writes.
+
+![End-to-end event streams and reads as events](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-12-end-to-end-event-streams-and-reads-as-events.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 12.*
 
 ## Exactly-once execution and duplicate suppression
 
@@ -244,6 +292,10 @@ print(debit(rid, 50), debit(rid, 50), db.execute("select cents from wallet").fet
 
 Effectively-once execution needs a unique operation ID created at the origin and checked, in the same transaction as the effect, at every place the operation is applied.
 
+![Exactly-once execution and duplicate suppression](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-13-exactly-once-execution-and-duplicate-suppression.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 13.*
+
 ## The end-to-end argument
 
 The end-to-end argument, from Saltzer, Reed and Clark's 1984 paper, says that a function such as reliable delivery, deduplication or integrity checking can be implemented completely and correctly only with knowledge held by the endpoints of the communication. Lower layers can help as a performance optimization, but cannot replace the end-to-end check. TCP checksums and retransmits, but a bug in the application or a storage layer can still corrupt data after TCP delivered it, which is why backup tools store a digest of each archive and verify it again after restoring. TCP deduplicates packets, but only an end-to-end request ID deduplicates a retried payment.
@@ -262,6 +314,10 @@ print("end-to-end check passed:", ok)
 ```
 
 Reliability features of individual components do not make an operation correct end to end, so carry request IDs and integrity checks from the origin to the final effect.
+
+![The end-to-end argument](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-14-the-end-to-end-argument.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 14.*
 
 ## Enforcing uniqueness constraints with logs
 
@@ -282,6 +338,10 @@ print(results)
 
 Uniqueness needs one authority per value, and a log partitioned by that value with one deterministic processor per partition enforces it, while multi-partition operations become idempotent per-partition instructions.
 
+![Enforcing uniqueness constraints with logs](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-15-enforcing-uniqueness-constraints-with-logs.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 15.*
+
 ## Timeliness and integrity
 
 "Consistency" mixes two separate requirements. Timeliness means users see an up-to-date state; a stale read is a timeliness problem, and it fixes itself once the system catches up. Integrity means there is no corruption: no lost data, no contradictory or false data, and derived data equal to what the derivation function would produce from its input. A violation of integrity does not heal by waiting; it needs explicit repair. In most applications, integrity matters far more than timeliness: a balance that shows yesterday's value for a minute is annoying; a lost payment is a disaster.
@@ -299,6 +359,10 @@ print(seats, fixes)
 ```
 
 Separate timeliness (fresh reads, self-healing) from integrity (no corruption, needs repair), keep integrity strong through dataflow, and relax constraints that can be fixed by compensation.
+
+![Timeliness and integrity](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-16-timeliness-and-integrity.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 16.*
 
 ## Trust, but verify: auditing data systems
 
@@ -323,6 +387,10 @@ print(chain(ledger)[-1] == published, chain(tampered)[-1] == published)
 
 Assume bugs will corrupt data and verify continuously: recompute derived data, reconcile invariants, test restores, and use hash chains for tamper evidence.
 
+![Trust, but verify: auditing data systems](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-17-trust-but-verify-auditing-data-systems.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 17.*
+
 ## Summary: building correct systems from dataflow
 
 No single tool serves every need, so systems combine specialized stores. Integrate them by writing each fact once to a system of record and deriving every other view through an ordered log, using batch and stream processing as deterministic derivation functions. That lets you reprocess for evolution, unify batch and streaming in one engine, and unbundle the database into logs, indexes and view engines connected by change streams. Application code becomes derivation logic outside the database, and services can subscribe to each other's changes instead of calling each other synchronously. Derived state can reach all the way to clients, and even reads can be events.
@@ -338,3 +406,7 @@ verification  recompute and compare, reconcile invariants, hash-chained history
 ```
 
 Use an ordered log as the backbone, derive everything else deterministically, and guarantee correctness with end-to-end IDs, log-enforced constraints and continuous verification.
+
+![Summary: building correct systems from dataflow](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy-18-summary-building-correct-systems-from-dataflow.png)
+
+*Source: [`diagrams/streaming-philosophy.drawio`](/content/14_Designing_Data_Intensive_Applications/13_A_Philosophy_of_Streaming_Systems/diagrams/streaming-philosophy.drawio), page 18.*
