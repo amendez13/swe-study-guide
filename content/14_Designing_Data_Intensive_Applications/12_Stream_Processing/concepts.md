@@ -23,6 +23,10 @@ print(len(buffer), "buffered,", dropped, "dropped")
 
 Event streams carry immutable records from producers to many consumers, and every messaging design must decide how to handle overload and crashes.
 
+![Transmitting event streams](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-1-transmitting-event-streams.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 1.*
+
 ## Direct messaging and message brokers
 
 Some systems send messages directly from producer to consumer without an intermediary. UDP multicast is used in financial market data feeds where low latency matters more than reliability. Brokerless libraries such as ZeroMQ and nanomsg do publish/subscribe over TCP. Metrics agents such as StatsD send UDP packets, and webhooks are HTTP callbacks to a consumer's URL. These are fast and simple, but they require the application to handle loss: if a consumer is offline, it misses messages, and if a producer crashes, its buffered messages are gone.
@@ -37,6 +41,10 @@ producer must retry / handle loss            broker handles redelivery
 ```
 
 Direct messaging is fast but loses messages when either side is down, while a broker buffers, decouples and redelivers messages at the cost of an extra hop.
+
+![Direct messaging and message brokers](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-2-direct-messaging-and-message-brokers.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 2.*
 
 ## Message brokers compared to databases
 
@@ -55,6 +63,10 @@ SELECT id, payload FROM jobs WHERE NOT done ORDER BY id FOR UPDATE SKIP LOCKED L
 ```
 
 Brokers delete acknowledged messages, assume short queues and push notifications, while databases keep and query data; a table with `SKIP LOCKED` is a fine queue at modest scale.
+
+![Message brokers compared to databases](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-3-message-brokers-compared-to-databases.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 3.*
 
 ## Multiple consumers, acknowledgments and redelivery
 
@@ -78,6 +90,10 @@ print(processed)
 
 Brokers either load-balance messages across consumers or fan them out to every group, and ack-based redelivery gives at-least-once delivery that can reorder messages.
 
+![Multiple consumers, acknowledgments and redelivery](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-4-multiple-consumers-acknowledgments-and.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 4.*
+
 ## Log-based message brokers
 
 A log-based broker stores messages in an append-only log on disk, like a database's write-ahead log. Producers append to the end; consumers read sequentially and remember their position (offset); reading does not delete anything. To scale, a topic is split into partitions, each an independent log on different brokers, and messages with the same key go to the same partition, so they stay in order. Apache Kafka, Amazon Kinesis Data Streams, Apache Pulsar (with BookKeeper), Redpanda and Azure Event Hubs work this way. Each partition is replicated with a leader and followers.
@@ -98,6 +114,10 @@ offsets["billing"][p] = len(log[p])                    # consume, then commit of
 
 Log-based brokers append messages to partitioned, replicated logs that consumers read by offset, giving per-key ordering, high throughput and replay, with parallelism capped by partition count.
 
+![Log-based message brokers](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-5-log-based-message-brokers.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 5.*
+
 ## Keeping systems in sync
 
 Most applications store the same data in several systems: the database of record, a cache, a search index, a warehouse, and a recommendation feature store. When data changes, all of them must be updated. A batch job that periodically dumps and reloads the data is simple but slow. The tempting alternative is dual writes, where application code writes to the database and then to the search index, but it is fragile.
@@ -117,6 +137,10 @@ print("db:", db[5], "| index:", index[5], "| consistent:", db[5] == index[5])
 ```
 
 Dual writes to several systems diverge through races and partial failures, so derive secondary systems from one ordered change log instead.
+
+![Keeping systems in sync](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-6-keeping-systems-in-sync.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 6.*
 
 ## Change data capture
 
@@ -141,6 +165,10 @@ print(search_index, last_lsn)
 
 Change data capture streams a database's committed changes from its replication log, after an initial snapshot, so other systems can follow it in order without dual writes.
 
+![Change data capture](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-7-change-data-capture.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 7.*
+
 ## Log compaction and change stream APIs
 
 If a CDC topic keeps every change forever, it grows without bound; if it keeps only a week, a new consumer cannot rebuild full state from it. Log compaction solves this for keyed data. The broker periodically removes older records for each key, keeping only the latest value, and a record with a null value (a tombstone) deletes the key after a retention period. Kafka supports this with `cleanup.policy=compact`. A compacted topic's size is proportional to the current dataset, not the number of writes, so a new consumer can read it from offset 0 to get a full snapshot and then keep consuming, without querying the source database. Kafka Streams and Kafka Connect use compacted topics to store state and offsets.
@@ -159,6 +187,10 @@ print(compacted)
 
 Log compaction keeps only the latest record per key, so a topic can bootstrap full state, and many databases now expose change streams directly.
 
+![Log compaction and change stream APIs](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-8-log-compaction-and-change-stream-apis.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 8.*
+
 ## CDC versus event sourcing
 
 Change data capture and event sourcing both store changes as a log, but at different levels. CDC captures low-level state changes from a mutable database (row 42's `status` changed from `paid` to `shipped`); the application is unaware and keeps using the database normally, and the log is a by-product. Event sourcing makes the application write high-level, immutable domain events (`OrderShipped` with carrier and tracking number) as its primary record; the current state is derived by replaying them, and the events express intent, not just the resulting row.
@@ -174,6 +206,10 @@ coupling            consumers see table schema            consumers see event co
 ```
 
 CDC streams low-level row changes from a mutable database, while event sourcing records high-level immutable domain events as the primary source of truth.
+
+![CDC versus event sourcing](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-9-cdc-versus-event-sourcing.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 9.*
 
 ## State, streams and immutability
 
@@ -192,6 +228,10 @@ print(current_team, handoffs, teams_seen)
 ```
 
 Current state is a derived view of an immutable change log, which enables auditing and multiple views, but large update volumes and legal deletion need compaction or excision.
+
+![State, streams and immutability](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-10-state-streams-and-immutability.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 10.*
 
 ## Uses of stream processing: CEP and stream analytics
 
@@ -216,6 +256,10 @@ print(alerts)
 
 Stream processors run long-lived queries over moving data, either matching event patterns (CEP) or computing windowed aggregates for analytics and alerting.
 
+![Uses of stream processing: CEP and stream analytics](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-11-uses-of-stream-processing-cep-and-stream.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 11.*
+
 ## Uses of stream processing: views, search and services
 
 Streams can keep materialized views up to date: a cache, a search index, a per-user feed or an aggregate table that reflects the latest data, as in CDC consumers and Kafka Streams' `KTable`. Unlike most analytics, which only need recent windows, a materialized view may depend on all events since the beginning, so the processor keeps state for every key. Systems such as Materialize, RisingWave, Flink SQL and ksqlDB maintain SQL views incrementally from streams.
@@ -232,6 +276,10 @@ print([q for q, match in saved_searches.items() if match(new_posting)])   # perc
 ```
 
 Streams maintain materialized views, match new documents against stored searches, and let services keep local copies of other services' data instead of calling them synchronously.
+
+![Uses of stream processing: views, search and services](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-12-uses-of-stream-processing-views-search-and.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 12.*
 
 ## Reasoning about time
 
@@ -256,6 +304,10 @@ print(windows, "late:", late)
 
 Use event time for correct windows, watermarks to decide when windows are complete, and an explicit policy for late events and untrustworthy device clocks.
 
+![Reasoning about time](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-13-reasoning-about-time.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 13.*
+
 ## Types of windows
 
 Windows group events by time so you can aggregate an unbounded stream. A tumbling window has a fixed length and no overlap: 10:00:00–10:00:59, 10:01:00–10:01:59, and so on, with each event in exactly one window. You compute it by rounding the timestamp down. A hopping window also has a fixed length but advances by a smaller step: a 5-minute window every 1 minute (10:00–10:05, 10:01–10:06), so each event is in several windows. It is useful for smoothed metrics. A sliding window contains all events within some interval of each other ("any two events less than 5 minutes apart"), typically implemented with a buffer sorted by time that expires old events.
@@ -278,6 +330,10 @@ print("tumbling 60m:", tumbling, "| sessions:", sessions(times))
 
 Tumbling windows partition time, hopping windows overlap, sliding windows bound the gap between events, and session windows close after inactivity.
 
+![Types of windows](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-14-types-of-windows.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 14.*
+
 ## Stream joins
 
 A stream-stream (window) join matches events from two streams that relate to each other within a time window. For example, join ad impressions with clicks on the same `impression_id` within one hour to compute click-through rates. The processor keeps state for both sides, indexed by key, for the window's duration; when an event arrives on one side it probes the other side's state, and when the window passes, unmatched impressions are emitted as "no click". A stream-table join (enrichment) adds reference data to each event, such as adding a user's country and plan to each order event. Querying a remote database per event would be slow and overload it, so the processor keeps a local copy of the table, kept current by consuming its CDC stream (a Kafka Streams `KTable` or Flink broadcast state).
@@ -295,6 +351,10 @@ print([(o, u, user_table.get(u, "unknown")) for o, u in orders])   # stream-tabl
 ```
 
 Stream joins match events within windows, enrich events from a locally replicated table, or maintain joined views, and their results depend on the timing of each side's changes.
+
+![Stream joins](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-15-stream-joins.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 15.*
 
 ## Fault tolerance: checkpoints and atomic commit
 
@@ -318,6 +378,10 @@ print(state)
 
 Stream processors recover by restoring checkpoints or replaying microbatches, which is exactly-once for internal state, and they extend it to outputs only with atomic commits such as Kafka transactions.
 
+![Fault tolerance: checkpoints and atomic commit](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-16-fault-tolerance-checkpoints-and-atomic-commit.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 16.*
+
 ## Idempotence and rebuilding state
 
 Where atomic commit is not available, idempotence makes duplicates harmless: an operation that has the same effect whether applied once or several times. Some operations are naturally idempotent, such as setting a key to a fixed value. Others can be made so: store the Kafka offset (or a unique event ID) alongside the write in the external database, and skip any write whose offset is not newer than the one stored. This requires replaying messages in the same order, which a partitioned log guarantees, and a deterministic processor. When a processor fails over, fencing prevents the old instance from writing after the new one takes over.
@@ -337,6 +401,10 @@ print([apply(o, d) for o, d in stream], sink["balance"])
 
 Idempotent writes keyed by offset or event ID make replays harmless, and stateful processors rebuild local state from checkpoints, changelog topics or the input stream.
 
+![Idempotence and rebuilding state](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-17-idempotence-and-rebuilding-state.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 17.*
+
 ## Summary: designing streaming systems
 
 Streams are unbounded sequences of immutable events. Traditional brokers (RabbitMQ, SQS) distribute individual messages to competing consumers with acks and redelivery; log-based brokers (Kafka, Kinesis, Pulsar) keep ordered, partitioned, replayable logs. Databases are streams too: change data capture turns a database's replication log into a change stream that keeps caches, indexes and warehouses in sync without dual writes, while event sourcing records domain events as the source of truth. Log compaction and change-stream APIs make bootstrapping easy.
@@ -352,3 +420,7 @@ outputs       idempotent upserts keyed by event id / offset; Kafka transactions
 ```
 
 Use a partitioned log as the backbone, derive views from it with CDC and stream processors, reason in event time, and make every output idempotent or transactional.
+
+![Summary: designing streaming systems](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams-18-summary-designing-streaming-systems.png)
+
+*Source: [`diagrams/streams.drawio`](/content/14_Designing_Data_Intensive_Applications/12_Stream_Processing/diagrams/streams.drawio), page 18.*
