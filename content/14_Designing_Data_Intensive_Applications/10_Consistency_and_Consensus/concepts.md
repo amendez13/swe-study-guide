@@ -20,6 +20,10 @@ for client, op, value, t in sorted(history, key=lambda h: h[3]):
 
 Linearizability makes a replicated object behave like a single copy whose operations take effect atomically in real-time order, so no reader ever sees an older value after a newer one is visible.
 
+![Linearizability](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-1-linearizability.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 1.*
+
 ## Linearizability versus serializability
 
 The two words sound alike and are often confused, but they are different guarantees. Serializability is an isolation property of transactions that touch several objects: concurrent transactions behave as if executed in some serial order, but that order need not match real time. A transaction that committed earlier may appear later in the serial order. Linearizability is a recency guarantee on reads and writes of a single object, with no notion of grouping several operations into transactions.
@@ -34,6 +38,10 @@ strict serializ.  multi-object tx       yes                Spanner (TrueTime), 2
 ```
 
 Serializability orders transactions in some serial order, linearizability guarantees real-time recency for single objects, and strict serializability provides both.
+
+![Linearizability versus serializability](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-2-linearizability-versus-serializability.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 2.*
 
 ## Relying on linearizability: locks, leaders and uniqueness
 
@@ -59,6 +67,10 @@ print(sorted(results))
 
 Leader election, locks and uniqueness constraints need linearizable compare-and-set, because all nodes must agree on a single, current answer.
 
+![Relying on linearizability: locks, leaders and uniqueness](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-3-relying-on-linearizability-locks-leaders-and.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 3.*
+
 ## Cross-channel timing dependencies
 
 Linearizability also matters when two communication channels race. Suppose a checkout service writes `order 812 = paid` to the database leader and then publishes "order 812 ready to ship" to a queue. A fulfillment worker consumes the message and reads the order from a database follower that has not yet applied the write, sees "unpaid", and rejects the shipment. The message channel overtook the replication channel. With a linearizable store, the read after the message would be guaranteed to see the write, because the write completed before the message was sent.
@@ -80,6 +92,10 @@ print("naive read:", naive, "| position-aware read:", safe)
 
 When a write and a notification travel on different channels, the notification can overtake replication, so either use linearizable reads or carry a log position with the message.
 
+![Cross-channel timing dependencies](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-4-cross-channel-timing-dependencies.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 4.*
+
 ## Implementing linearizable systems
 
 Which replication methods can be linearizable? Single-leader replication can be, if reads go to the leader or to followers that are synchronously up to date, and if the leader really is the leader (a node that wrongly believes it is the leader breaks it, so leadership needs leases or consensus). Consensus algorithms such as Raft and Paxos are linearizable when implemented carefully, including for reads: Raft serves linearizable reads by confirming leadership with a quorum (ReadIndex) or by relying on a time-based lease. Multi-leader replication is generally not linearizable, because concurrent writes on different nodes are merged asynchronously.
@@ -96,6 +112,10 @@ leaderless quorums                 not in general; sync read repair helps; CAS n
 ```
 
 Single-leader replication with leader reads and consensus protocols can be linearizable, while multi-leader and leaderless quorum systems generally are not.
+
+![Implementing linearizable systems](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-5-implementing-linearizable-systems.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 5.*
 
 ## The CAP theorem and the cost of linearizability
 
@@ -116,6 +136,10 @@ for mode in ("CP", "AP"):
 
 During a partition a system must choose linearizability or availability, and even without partitions linearizability costs latency proportional to network delays.
 
+![The CAP theorem and the cost of linearizability](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-6-the-cap-theorem-and-the-cost-of-linearizability.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 6.*
+
 ## ID generators
 
 Many systems need unique IDs for rows, events or requests, and ideally IDs that sort in creation order. On one database, an auto-increment sequence gives unique, increasing IDs. With several nodes generating IDs independently, the options trade uniqueness, ordering and coordination. Random UUIDs (version 4, 122 random bits) need no coordination and are practically unique, but carry no order and index poorly in B-trees. Time-prefixed IDs such as Twitter's Snowflake (41-bit milliseconds, 10-bit machine ID, 12-bit sequence), ULID and UUIDv7 (RFC 9562, 2024) sort roughly by creation time and are B-tree friendly.
@@ -133,6 +157,10 @@ print(a > b, "-> the later event sorts first")
 ```
 
 Distributed ID schemes such as UUIDs and Snowflake are unique without coordination, but none orders IDs consistently with real time across nodes.
+
+![ID generators](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-7-id-generators.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 7.*
 
 ## Logical clocks: Lamport and hybrid
 
@@ -156,6 +184,10 @@ print(m, b.recv(m), b.recv(m) > m)                       # B's reply is ordered 
 
 Lamport clocks give a causality-respecting total order by taking the maximum of local and received counters, and hybrid logical clocks keep that property while staying close to wall-clock time.
 
+![Logical clocks: Lamport and hybrid](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-8-logical-clocks-lamport-and-hybrid.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 8.*
+
 ## Lamport and hybrid clocks versus vector clocks
 
 Lamport and hybrid timestamps produce a total order consistent with causality, but they cannot tell you whether two events were concurrent. If A's timestamp is smaller than B's, either A happened before B or they were concurrent and the tie-break chose an order. For many purposes, such as ordering writes or choosing snapshot timestamps, that is enough. For detecting conflicts, it is not.
@@ -173,6 +205,10 @@ print(lamport_order((3, "n1"), (4, "n2")), vector_order([2, 0, 1], [1, 3, 1]))
 ```
 
 Lamport and hybrid clocks give a causal total order but cannot detect concurrency, while vector clocks detect it at the cost of one counter per node.
+
+![Lamport and hybrid clocks versus vector clocks](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-9-lamport-and-hybrid-clocks-versus-vector-clocks.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 9.*
 
 ## Linearizable ID generators
 
@@ -196,6 +232,10 @@ print([tso.get() for _ in range(3)], tso.limit)
 
 A linearizable ID generator is a single consensus-backed counter, often handing out persisted batches, because logical clocks alone cannot enforce real-time order or uniqueness.
 
+![Linearizable ID generators](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-10-linearizable-id-generators.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 10.*
+
 ## Consensus and its equivalent problems
 
 Consensus means getting several nodes to agree on something in a way that tolerates faults. In single-value consensus, one or more nodes propose values and the algorithm decides one. The properties: uniform agreement (no two nodes decide differently), integrity (once decided, a node cannot change its decision), validity (the decided value was proposed by someone), and termination (every node that does not crash eventually decides). The first three are safety; termination is liveness, and it requires a majority of nodes to be working. The FLP result shows that no deterministic algorithm can guarantee termination in a fully asynchronous model with even one crash, which is why real algorithms use timeouts and partial synchrony.
@@ -217,6 +257,10 @@ print("decided:", register["value"], "| every node reads the same decision")
 ```
 
 Consensus makes nodes agree on a value despite faults, and compare-and-set, shared logs, fetch-and-add, leader election and atomic commitment are all equivalent to it.
+
+![Consensus and its equivalent problems](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-11-consensus-and-its-equivalent-problems.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 11.*
 
 ## Consensus in practice: shared logs and Raft
 
@@ -242,6 +286,10 @@ for node, length in cluster.items():
 
 Raft-style consensus is a replicated log with majority-elected leaders per term, majority commits and an up-to-date vote check, so committed entries survive any leader change.
 
+![Consensus in practice: shared logs and Raft](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-12-consensus-in-practice-shared-logs-and-raft.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 12.*
+
 ## Subtleties of consensus
 
 Real consensus implementations have to handle details that simple descriptions skip. Membership changes (adding or replacing nodes) must avoid a moment where two disjoint majorities exist; Raft handles this with joint consensus or one-at-a-time changes. Logs grow forever unless the state machine is snapshotted and the log prefix truncated, and a far-behind follower must install a snapshot. Linearizable reads cannot simply be served by the leader from memory, because it might have been deposed without knowing it; Raft confirms leadership with a heartbeat round (ReadIndex) or relies on a clock-bounded lease. Client retries can apply a command twice unless commands carry unique IDs that the state machine deduplicates.
@@ -259,6 +307,10 @@ print(first, "times out first and asks for votes;", {k: round(v) for k, v in tim
 ```
 
 Production consensus must handle membership changes, log compaction, linearizable reads, duplicate commands and election storms, which is why teams reuse proven libraries.
+
+![Subtleties of consensus](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-13-subtleties-of-consensus.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 13.*
 
 ## Pros and cons of consensus
 
@@ -279,6 +331,10 @@ for where, rtt in rtt_ms.items():
 ```
 
 Consensus gives safe failover and strong guarantees, but every commit costs a majority round trip, minorities stall, and throughput does not grow with cluster size.
+
+![Pros and cons of consensus](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-14-pros-and-cons-of-consensus.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 14.*
 
 ## Coordination services
 
@@ -304,6 +360,10 @@ c.expire("/leader"); print(c.put_if_absent("/leader", "app-2"))
 
 Coordination services like etcd and ZooKeeper offer consensus-backed locks, leases, versions and watches for small amounts of critical state such as leadership, membership and configuration.
 
+![Coordination services](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-15-coordination-services.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 15.*
+
 ## Summary: choosing consistency guarantees
 
 Linearizability makes a replicated object behave like one copy, which locks, leader election and uniqueness constraints need, and which prevents races between channels. It is available from single-leader reads and consensus, not from multi-leader or plain leaderless quorums, and it costs availability during partitions (CAP) and latency all the time. IDs and ordering are cheaper: UUIDs and Snowflake IDs are unique without order guarantees, Lamport and hybrid clocks give causal order, vector clocks detect concurrency, and a consensus-backed counter gives linearizable IDs.
@@ -322,3 +382,7 @@ leader election, locks, config        etcd / ZooKeeper / Consul (+ fencing)
 ```
 
 Use linearizability and consensus only where an invariant needs a single current answer, and use cheaper IDs, logical clocks and replication everywhere else.
+
+![Summary: choosing consistency guarantees](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus-16-summary-choosing-consistency-guarantees.png)
+
+*Source: [`diagrams/consensus.drawio`](/content/14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/diagrams/consensus.drawio), page 16.*
