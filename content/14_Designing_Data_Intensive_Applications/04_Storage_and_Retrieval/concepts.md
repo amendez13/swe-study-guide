@@ -22,6 +22,10 @@ print(get("cart:7"), index)
 
 An append-only log with an in-memory hash index gives fast writes and point reads, but needs RAM for every key, compaction, and gives no range queries.
 
+![An append-only log with a hash index](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-1-an-append-only-log-with-a-hash-index.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 1.*
+
 ## SSTables: sorted files from a memtable
 
 A Sorted String Table (SSTable) is an immutable file of key-value pairs sorted by key. Because it is sorted, you do not need every key in memory: a sparse index holding, say, one key per 4 KB block tells you which block to read, and a range scan reads consecutive blocks. Blocks are usually compressed, and each file carries an index and a Bloom filter in its footer. LevelDB, RocksDB, Cassandra, ScyllaDB and HBase all use them.
@@ -41,6 +45,10 @@ print([(k, v) for k, v in merged.items() if v is not None])
 ```
 
 LSM-trees buffer writes in a sorted memtable, flush them as immutable sorted SSTables, and merge files in the background, keeping the newest value per key.
+
+![SSTables: sorted files from a memtable](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-2-sstables-sorted-files-from-a-memtable.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 2.*
 
 ## Bloom filters
 
@@ -67,6 +75,10 @@ print(maybe_contains("user:42"), f"false positives {false_pos / 10_000:.1%}")
 
 A Bloom filter answers "definitely not here" or "probably here" in a few bits per key, letting LSM reads skip files that cannot contain the key.
 
+![Bloom filters](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-3-bloom-filters.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 3.*
+
 ## Compaction strategies
 
 Compaction merges SSTables to drop overwritten values and tombstones and to bound how many files a read must check. The two main strategies trade write cost against read cost and space. Size-tiered compaction (the Cassandra default, STCS) waits until there are several SSTables of similar size and merges them into one bigger file. It writes each byte relatively few times, but a key may exist in many tiers, so reads check more files, and a large merge temporarily needs free space roughly equal to the data being merged.
@@ -81,6 +93,10 @@ time-window      low                   low for recent data  low; whole files exp
 ```
 
 Compaction strategy is a trade-off: size-tiered favors writes, leveled favors reads and space, and time-window suits expiring time series.
+
+![Compaction strategies](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-4-compaction-strategies.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 4.*
 
 ## B-trees
 
@@ -100,6 +116,10 @@ for keys in (10**6, 10**9, 10**11):
 ```
 
 A B-tree stores sorted keys in fixed-size pages with a high branching factor, so any key is a few page reads away and pages are updated in place.
+
+![B-trees](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-5-b-trees.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 5.*
 
 ## Making B-trees reliable and B-tree variants
 
@@ -121,6 +141,10 @@ print(sorted(f.split(".")[-1] for f in os.listdir(os.path.dirname(path))))
 
 B-trees achieve crash safety with a write-ahead log plus torn-page protection, while variants such as B+ trees and copy-on-write trees trade layout and snapshot behavior.
 
+![Making B-trees reliable and B-tree variants](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-6-making-b-trees-reliable-and-b-tree-variants.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 6.*
+
 ## Comparing B-trees and LSM-trees
 
 LSM-trees usually win on write throughput. Writes become sequential appends and sorted flushes, which suits both disks and SSDs, and compression works well on immutable sorted files, so they use less space. B-trees overwrite random pages, and each change writes at least the WAL record plus a whole page, often 8–16 KB to change a few bytes. B-trees usually win on read predictability. A key lives in exactly one place, so a read costs a fixed number of page reads, while an LSM read may check the memtable and several levels, relying on Bloom filters.
@@ -138,6 +162,10 @@ risk                    random I/O under load        compaction debt → write s
 ```
 
 LSM-trees favor write throughput and compression, B-trees favor predictable reads, and both pay write amplification in different forms.
+
+![Comparing B-trees and LSM-trees](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-7-comparing-b-trees-and-lsm-trees.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 7.*
 
 ## Secondary and multicolumn indexes
 
@@ -159,6 +187,10 @@ for q in ("select * from orders where customer_id = 7 and created_at >= '2024-03
 ```
 
 Secondary indexes add lookup paths at a write cost, and multicolumn indexes serve only queries that constrain a leading prefix of their columns.
+
+![Secondary and multicolumn indexes](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-8-secondary-and-multicolumn-indexes.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 8.*
 
 ## Clustered, heap and covering indexes
 
@@ -182,6 +214,10 @@ print(db.execute("explain query plan " + q).fetchall()[0][3])
 
 Heap tables point from every index to the row, clustered tables store rows in the primary key tree, and covering indexes answer queries without touching the table.
 
+![Clustered, heap and covering indexes](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-9-clustered-heap-and-covering-indexes.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 9.*
+
 ## Keeping everything in memory
 
 As RAM became cheap, many datasets fit entirely in memory, possibly spread across machines. In-memory stores include Redis and Memcached (caches and data structures), VoltDB and SAP HANA (relational), and Aerospike in its in-memory mode. Durability is still possible: Redis offers append-only file (AOF) logging and RDB snapshots, VoltDB replicates and snapshots, and some systems rely on battery-backed RAM or replication across machines.
@@ -199,6 +235,10 @@ print(top)
 
 In-memory databases are fast mainly because they skip disk-format encoding, and they need logging, snapshots or replication to be durable.
 
+![Keeping everything in memory](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-10-keeping-everything-in-memory.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 10.*
+
 ## Analytics storage and cloud data warehouses
 
 Analytical queries scan large parts of a table, so storage for analytics is optimized for scan throughput, not single-row latency. Classic warehouses such as Teradata and Vertica were shared-nothing appliances. Today's cloud data warehouses (Snowflake, BigQuery, Amazon Redshift, Databricks SQL, ClickHouse Cloud) separate storage from compute: table data lives as compressed columnar files in object storage, and query engines scale up or down independently and are billed by usage.
@@ -212,6 +252,10 @@ compute: scale to zero, pay per second or per byte scanned; storage: cheap, dura
 ```
 
 Cloud warehouses store columnar files in object storage with independent compute, and open table formats let many engines share the same tables.
+
+![Analytics storage and cloud data warehouses](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-11-analytics-storage-and-cloud-data-warehouses.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 11.*
 
 ## Column-oriented storage and compression
 
@@ -235,6 +279,10 @@ print(dictionary, rle, bitmap_fr)
 
 Column stores read only the columns a query needs and compress them heavily with dictionaries, run-length and bitmap encodings.
 
+![Column-oriented storage and compression](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-12-column-oriented-storage-and-compression.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 12.*
+
 ## Sort order and writes in column stores
 
 A column store can sort all its columns by one or more chosen keys, as long as every column uses the same row order. Sorting by the most common filter, usually date, lets the engine skip whole blocks using per-block min/max statistics (zone maps) and makes run-length encoding of the first sort key extremely effective. Secondary sort keys help less, because their runs are shorter. ClickHouse calls this the table's `ORDER BY`; Redshift calls it the sort key; Snowflake and BigQuery achieve similar pruning with clustering.
@@ -251,6 +299,10 @@ print(f"read blocks {scan}, skipped {len(blocks) - len(scan)}")
 ```
 
 Sorting a column store by the main filter enables block skipping and better compression, and writes go through an LSM-style buffer merged into sorted files.
+
+![Sort order and writes in column stores](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-13-sort-order-and-writes-in-column-stores.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 13.*
 
 ## Query execution: compilation and vectorization
 
@@ -275,6 +327,10 @@ print(total == total2, "batch faster:", batch_time < row_time)
 ```
 
 Analytical engines beat row-at-a-time interpretation either by compiling queries to tight machine code or by vectorizing over column batches.
+
+![Query execution: compilation and vectorization](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-14-query-execution-compilation-and-vectorization.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 14.*
 
 ## Materialized views and data cubes
 
@@ -301,6 +357,10 @@ FROM sales GROUP BY CUBE (store, month) ORDER BY 1, 2;
 
 Materialized views and cubes precompute query results for instant reads, at the cost of refresh work and of answering only the questions they anticipated.
 
+![Materialized views and data cubes](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-15-materialized-views-and-data-cubes.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 15.*
+
 ## Multidimensional indexes
 
 A concatenated B-tree index on `(lat, lon)` cannot efficiently answer "everything inside this map rectangle", because it can range-scan latitude but must then check every longitude in that band. Multidimensional queries need different structures. R-trees group nearby objects into nested bounding rectangles; PostGIS uses GiST indexes that implement R-tree-like behavior. Space-filling curves (Z-order, Hilbert) map 2D points to a 1D key that preserves locality, so an ordinary B-tree or LSM can index them. Geohash, Uber's H3 hexagons and Google's S2 cells are practical versions used by Redis GEO, Elasticsearch and DynamoDB designs.
@@ -320,6 +380,10 @@ print({k: interleave(*v) for k, v in pts.items()})
 ```
 
 Multidimensional range queries need R-trees or space-filling-curve keys such as geohash, because a concatenated index ranges over only one dimension at a time.
+
+![Multidimensional indexes](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-16-multidimensional-indexes.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 16.*
 
 ## Full-text search
 
@@ -342,6 +406,10 @@ print(sorted(index["replication"] & index["sharding"]), sorted(index["copies"]))
 
 Full-text search rests on an inverted index of analyzed terms with ranked, compressed postings lists, kept in sync with the source of truth.
 
+![Full-text search](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-17-full-text-search.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 17.*
+
 ## Vector embeddings and similarity search
 
 An embedding model turns text, images or other items into a vector of a few hundred to a few thousand numbers, placed so that semantically similar items are close together. Semantic search then becomes "find the vectors nearest to the query vector" by cosine similarity or dot product. This powers retrieval-augmented generation (RAG), recommendations and image search, and it finds matches with no words in common ("car" matching "automobile").
@@ -361,6 +429,10 @@ print(sorted(docs, key=lambda d: -cos(query, docs[d]))[:2])
 
 Vector search finds semantically similar items by nearest-neighbor distance between embeddings, using approximate indexes such as HNSW or IVF to trade recall for speed.
 
+![Vector embeddings and similarity search](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-18-vector-embeddings-and-similarity-search.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 18.*
+
 ## Summary: choosing a storage engine
 
 Storage engines fall into two broad families. Engines optimized for OLTP serve many small keyed reads and writes and use either log-structured designs (LSM-trees: memtable, SSTables, Bloom filters, compaction) or update-in-place B-trees with a write-ahead log. LSM-trees favor write throughput and compression; B-trees favor predictable reads. Indexes add lookup paths at a write cost: secondary, multicolumn, covering, multidimensional, full-text and vector indexes each serve a particular query shape.
@@ -378,3 +450,7 @@ words in text                       inverted index (Lucene, Postgres GIN)
 ```
 
 Pick the storage structure from the query shape and write rate, then state which amplification (write, read or space) you accept for it.
+
+![Summary: choosing a storage engine](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval-19-summary-choosing-a-storage-engine.png)
+
+*Source: [`diagrams/storage-and-retrieval.drawio`](/content/14_Designing_Data_Intensive_Applications/04_Storage_and_Retrieval/diagrams/storage-and-retrieval.drawio), page 19.*
