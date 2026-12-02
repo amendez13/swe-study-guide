@@ -21,6 +21,10 @@ print(followers["f1"], len(leader_log))
 
 Single-leader replication sends every write through one leader that streams an ordered change log to followers, which keeps things simple but caps writes at one node.
 
+![Single-leader replication](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-1-single-leader-replication.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 1.*
+
 ## Synchronous versus asynchronous replication
 
 With synchronous replication, the leader waits until a follower confirms it has received a write before acknowledging the client. The write is then on at least two machines, so a leader crash loses nothing. But if that follower is slow or down, every write blocks. With asynchronous replication, the leader acknowledges immediately and ships the change in the background, which keeps writes fast but means a leader crash can lose the last few acknowledged writes.
@@ -36,6 +40,10 @@ asynchronous      leader's local write               last ms–s of writes  no e
 
 Synchronous replication trades write latency and availability for no data loss; asynchronous trades possible loss of recent writes for speed.
 
+![Synchronous versus asynchronous replication](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-2-synchronous-versus-asynchronous-replication.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 2.*
+
 ## Setting up new followers
 
 You often need a new follower, to replace a failed node or add read capacity, and you cannot simply copy the leader's data files while writes continue, because the copy would be inconsistent. The standard procedure is to take a consistent snapshot of the leader without locking it, copy the snapshot to the new node, then have the follower request every change since the snapshot's exact position in the replication log and apply them until it has caught up.
@@ -50,6 +58,10 @@ pg_basebackup -h primary.internal -U replicator -D /var/lib/postgresql/17/main \
 ```
 
 Add a follower by copying a consistent snapshot tagged with a log position, then streaming every change after that position.
+
+![Setting up new followers](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-3-setting-up-new-followers.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 3.*
 
 ## Follower failure: catch-up recovery
 
@@ -72,6 +84,10 @@ print(catch_up(7)); print(catch_up(1))
 
 A recovering follower resumes from its last applied log position, unless the leader has already discarded that part of the log.
 
+![Follower failure: catch-up recovery](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-4-follower-failure-catch-up-recovery.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 4.*
+
 ## Leader failure: failover
 
 When the leader fails, a follower must be promoted, clients must send writes to the new leader, and the other followers must replicate from it. This is failover. Automatic failover has three steps: detect the failure, usually by a timeout on heartbeats; choose the new leader, ideally the most up-to-date follower and agreed through [consensus](#14_Designing_Data_Intensive_Applications/10_Consistency_and_Consensus/concepts/consensus-and-its-equivalent-problems); and reconfigure clients and the old leader so that, if it returns, it becomes a follower. Tools include Patroni (Postgres with etcd), Orchestrator (MySQL), MongoDB's built-in elections and managed services such as RDS Multi-AZ.
@@ -88,6 +104,10 @@ print(new_leader, "promoted; writes lost:", leader_last - followers[new_leader])
 ```
 
 Failover detects a dead leader, promotes the most up-to-date follower and redirects clients, but risks lost writes, split brain and badly tuned timeouts.
+
+![Leader failure: failover](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-5-leader-failure-failover.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 5.*
 
 ## Implementing replication logs
 
@@ -109,6 +129,10 @@ print(leader_val == follower_val, row_change["code"] == leader_val)
 
 Statement-based replication breaks on nondeterminism, WAL shipping ties replicas to one storage format, and logical row-based logs are exact and version-independent.
 
+![Implementing replication logs](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-6-implementing-replication-logs.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 6.*
+
 ## Reading your own writes
 
 With asynchronous followers, reads from a follower may see stale data, a problem called replication lag. Lag is usually milliseconds but can grow to seconds or minutes under load or network trouble. The most visible symptom: a user submits a change, the page reloads from a lagging follower, and their change appears to have vanished. Read-after-write consistency, also called read-your-writes, guarantees that a user always sees their own updates. It promises nothing about other users' updates.
@@ -126,6 +150,10 @@ print(read_after(119), read_after(125))
 ```
 
 Read-your-writes guarantees users see their own updates, by reading from the leader or from a replica that has applied the user's last write position.
+
+![Reading your own writes](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-7-reading-your-own-writes.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 7.*
 
 ## Monotonic reads and consistent prefix reads
 
@@ -145,6 +173,10 @@ print([replica_for("user-17") for _ in range(3)], replica_for("user-18"))
 
 Monotonic reads stop a user from seeing data go backwards, consistent prefix reads keep causally ordered writes in order, and both are cheap fixes for specific lag anomalies.
 
+![Monotonic reads and consistent prefix reads](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-8-monotonic-reads-and-consistent-prefix-reads.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 8.*
+
 ## Multi-leader replication and geographic distribution
 
 Multi-leader (active-active) replication allows more than one node to accept writes. Each leader replicates its writes to the others asynchronously. The main use is multi-region operation: one leader per region, so writes are acknowledged locally with low latency, and a region can keep accepting writes if inter-region links fail. Examples include MySQL group replication in multi-primary mode or Tungsten, BDR/pgEdge for Postgres, Cassandra-like systems across data centers, and DynamoDB global tables.
@@ -158,6 +190,10 @@ all-to-all: A ↔ B ↔ C ↔ A        robust, but updates can overtake inserts
 ```
 
 Multi-leader replication gives local writes in each region and tolerance of inter-region outages, at the price of write conflicts and topology hazards.
+
+![Multi-leader replication and geographic distribution](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-9-multi-leader-replication-and-geographic.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 9.*
 
 ## Sync engines and local-first software
 
@@ -178,6 +214,10 @@ print(server)
 
 Offline-capable and collaborative apps are multi-leader replication with each device as a leader, and sync engines handle storage, sync and merging for them.
 
+![Sync engines and local-first software](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-10-sync-engines-and-local-first-software.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 10.*
+
 ## Conflict avoidance and last write wins
 
 The simplest way to handle write conflicts is to avoid them: route all writes for a given record to the same leader, such as a user's home region. For that record the system behaves like single-leader replication. It breaks when the home leader fails or the user moves and the routing changes, so conflicts can still occur during the switch.
@@ -195,6 +235,10 @@ print(lww(a, b))
 ```
 
 Avoid conflicts by routing each record's writes to one leader; if you use last write wins, accept that it silently discards concurrent writes and is skewed by clocks.
+
+![Conflict avoidance and last write wins](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-11-conflict-avoidance-and-last-write-wins.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 11.*
 
 ## Manual, automatic and CRDT conflict resolution
 
@@ -214,6 +258,10 @@ print(sum(merged.values()), merge_gcounter(merged, eu) == merged)   # converges;
 ```
 
 Keep conflicting versions for manual merge, or use domain rules and CRDTs whose merge functions guarantee convergence without losing concurrent updates.
+
+![Manual, automatic and CRDT conflict resolution](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-12-manual-automatic-and-crdt-conflict-resolution.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 12.*
 
 ## Leaderless replication
 
@@ -235,6 +283,10 @@ print(read_with_repair(["A", "B"]), replicas["B"])
 ```
 
 Leaderless replication writes to several replicas directly and relies on read repair, hinted handoff and anti-entropy to bring missed writes to every replica.
+
+![Leaderless replication](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-13-leaderless-replication.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 13.*
 
 ## Quorums for reading and writing
 
@@ -258,6 +310,10 @@ for n, w, r in [(3, 2, 2), (3, 1, 2), (5, 3, 3), (5, 2, 3)]:
 
 Quorums with w + r > n make read and write sets overlap, so a read normally sees the latest write while tolerating n − w and n − r unavailable nodes.
 
+![Quorums for reading and writing](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-14-quorums-for-reading-and-writing.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 14.*
+
 ## Limits of quorum consistency
 
 Even with w + r > n, leaderless systems can return stale values. Edge cases include sloppy quorums, where writes land on substitute nodes outside the key's home replicas, so overlap is not guaranteed (Riak supports them; Cassandra does not use them for consistency levels). Concurrent writes resolved by last write wins can lose one of them. A write that is concurrent with a read may be visible on some replicas but not others. A write that succeeded on fewer than w nodes is reported as failed but is not rolled back, so later reads may or may not see it. A node holding a new value may fail and be restored from an older replica, dropping below w copies. Clock skew can also reorder timestamped writes.
@@ -278,6 +334,10 @@ print(read_1, read_2)
 
 Quorum overlap does not give linearizability: in-flight writes, partial failures, sloppy quorums and last write wins can all expose stale or inconsistent reads.
 
+![Limits of quorum consistency](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-15-limits-of-quorum-consistency.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 15.*
+
 ## Leaderless performance and multi-region operation
 
 Leaderless systems handle slow or failed nodes gracefully. A request completes when the fastest w or r of n replicas respond, so one slow node, a GC pause or a disk hiccup, hides behind the others, and no failover is needed when a node dies. Single-leader systems are vulnerable to a slow leader, since every write waits for it, and failover takes seconds to minutes. On the other hand, single-leader systems can offer strong guarantees and simple ordering cheaply, while leaderless systems need conflict resolution and repair. Under a network partition, leaderless clients can keep writing to whatever replicas they reach if the quorum rules allow it.
@@ -293,6 +353,10 @@ ALL                 every replica everywhere             highest     nothing dow
 ```
 
 Leaderless replication tolerates slow and failed nodes without failover and spans regions with local quorums, but gives up the simple ordering a leader provides.
+
+![Leaderless performance and multi-region operation](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-16-leaderless-performance-and-multi-region.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 16.*
 
 ## Detecting concurrent writes and version vectors
 
@@ -318,6 +382,10 @@ print(merged)
 
 Concurrency means neither write knew of the other, and version vectors detect it by comparing per-replica counters so replicas keep siblings instead of overwriting.
 
+![Detecting concurrent writes and version vectors](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-17-detecting-concurrent-writes-and-version-vectors.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 17.*
+
 ## Summary: choosing a replication approach
 
 Replication serves fault tolerance, read scaling and lower latency. Single-leader replication is simplest: one write order, no conflicts, followers that may lag. Choose synchronous or asynchronous replication based on how much data loss is acceptable, and plan failover carefully, because detection, promotion, fencing and unreplicated writes are where outages become incidents. Logical replication logs decouple replicas from storage formats and feed CDC. Replication lag needs explicit guarantees: read-your-writes, monotonic reads and consistent prefix reads.
@@ -333,3 +401,7 @@ no lost writes on leader crash               synchronous (or semi-sync) replicat
 ```
 
 Choose single-leader, multi-leader or leaderless replication from where writes happen and how much staleness, loss and conflict handling you can accept.
+
+![Summary: choosing a replication approach](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication-18-summary-choosing-a-replication-approach.png)
+
+*Source: [`diagrams/replication.drawio`](/content/14_Designing_Data_Intensive_Applications/06_Replication/diagrams/replication.drawio), page 18.*
