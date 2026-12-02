@@ -17,6 +17,10 @@ print(f"rejecting the whole bucket turns away {rejected_who_would_repay} people 
 
 Predictions that decide people's access to credit, work or services must be explainable, contestable and treated as probabilities rather than verdicts.
 
+![Predictive analytics and automated decisions](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-1-predictive-analytics-and-automated-decisions.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 1.*
+
 ## Bias and discrimination
 
 A model learns patterns from historical data, and history contains discrimination. If past hiring favored one group, a model trained to predict "who was hired" will learn to favor that group too. Reuters reported in 2018 that Amazon abandoned an experimental résumé-screening model after finding it penalized résumés mentioning women's organizations. Removing protected attributes such as race or gender from the input does not fix this, because proxies remain: postcode, school, name, browsing patterns and purchase history can correlate strongly with protected characteristics. A model can discriminate without ever seeing the attribute.
@@ -34,6 +38,10 @@ print({g: round(r, 2) for g, r in rates.items()}, "impact ratio", round(ratio, 2
 ```
 
 Models trained on historical data reproduce its discrimination, even without protected attributes, so measure outcomes by group and make fairness trade-offs explicitly.
+
+![Bias and discrimination](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-2-bias-and-discrimination.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 2.*
 
 ## Responsibility and accountability
 
@@ -57,6 +65,10 @@ print(json.dumps(decision_log[0]))
 
 Automated decisions need named owners, recorded inputs and model versions, and ways for people to see and correct the data used about them.
 
+![Responsibility and accountability](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-3-responsibility-and-accountability.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 3.*
+
 ## Feedback loops
 
 Predictive systems can create self-reinforcing feedback loops, where the system's own output changes the data it learns from next. A predictive policing model sends more patrols to neighborhoods with more recorded crime; more patrols record more crime there; the next model sends even more patrols. A credit system denies someone a loan because of a low score; without credit they cannot build a history, so their score stays low. A recommendation system shows popular items more often; they get more clicks because they were shown; the system concludes they are even more popular, and new items never get a chance.
@@ -77,6 +89,10 @@ print(clicks)
 
 When a system's outputs shape its future training data, feedback loops entrench early differences, so add exploration, log decision probabilities and audit with independent data.
 
+![Feedback loops](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-4-feedback-loops.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 4.*
+
 ## Surveillance and tracking
 
 Much of the data collected about people is behavioral tracking: which pages they view, how long they hover, where their phone goes, whom they message, what they buy. Some tracking directly serves the user, such as storing order history so they can reorder. Much of it serves advertisers and data brokers, who combine data from many sources into detailed profiles that the person never sees. Location data sold by brokers has been used to identify individuals at sensitive places, and the US FTC has brought enforcement actions against such sales.
@@ -95,6 +111,10 @@ print(minimize(raw))
 
 Behavioral tracking builds detailed profiles that can be misused long after collection, so minimize, coarsen and expire data unless a feature truly needs it.
 
+![Surveillance and tracking](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-5-surveillance-and-tracking.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 5.*
+
 ## Consent and freedom of choice
 
 Companies often justify data collection by saying users consented by accepting the terms of service. That consent is weak. Privacy policies are long and vague, so almost nobody reads them, and even careful readers cannot predict how combined data will be used. Users often have no real choice: declining means not using a service that their employer, school or friends depend on, so the "choice" is between participation and exclusion. Cookie banners designed with dark patterns ("Accept all" as a big button, "Manage options" behind several clicks) push people toward the answer the company wants, which European regulators have repeatedly found unlawful.
@@ -112,6 +132,10 @@ print(len(pipeline("analytics")), len(pipeline("ads")))
 ```
 
 Clicking "accept" on terms nobody reads is not meaningful consent, so record purpose-specific consent and enforce it in every pipeline, with easy withdrawal.
+
+![Consent and freedom of choice](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-6-consent-and-freedom-of-choice.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 6.*
 
 ## Privacy and the use of data
 
@@ -134,6 +158,10 @@ print(round(noisy))                                   # published value: useful 
 
 Privacy is control over context, and protecting it takes minimization, purpose limits and real anonymization techniques such as k-anonymity and differential privacy, not just pseudonyms.
 
+![Privacy and the use of data](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-7-privacy-and-the-use-of-data.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 7.*
+
 ## Data as assets and power
 
 Companies call personal data an asset, and they act accordingly: it is collected, accumulated, valued, and sold or transferred when the company is acquired or goes bankrupt. Data brokers trade profiles in a market most people do not know exists. Because personal data is valuable, there is strong pressure to collect more of it and keep it forever, and the people it describes have no share in that value and little say in its use.
@@ -153,6 +181,10 @@ print(expired)
 
 Personal data concentrates value and power with whoever holds it and is also a liability, so set retention limits and delete what you no longer need.
 
+![Data as assets and power](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-8-data-as-assets-and-power.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 8.*
+
 ## Lessons from earlier technology shifts
 
 Previous technological revolutions brought great benefits alongside harms that took decades to recognize and control. Industrialization raised living standards and also brought dangerous working conditions, child labor, and air and water pollution, borne by people who had no say in the decisions. Safeguards such as factory inspections, working-hours laws, food safety standards and environmental regulation came later, often after strong resistance, and are now taken for granted.
@@ -167,6 +199,10 @@ data systems           surveillance, discrimination  privacy law, impact assessm
 ```
 
 Like earlier industrial shifts, data systems create costs that fall on people outside the company, and engineers who understand the systems should address those harms before regulation forces them to.
+
+![Lessons from earlier technology shifts](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-9-lessons-from-earlier-technology-shifts.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 9.*
 
 ## Legislation and self-regulation
 
@@ -186,6 +222,10 @@ print("still to erase:", erase("u-42", done=("postgres.users", "elasticsearch.pr
 
 Laws such as GDPR and CCPA set minimum rights and duties, and engineers add privacy by design, retention, deletion pipelines and pre-launch reviews on top.
 
+![Legislation and self-regulation](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-10-legislation-and-self-regulation.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 10.*
+
 ## Summary: an engineer's checklist
 
 Data systems are built to serve people, and they can also harm them. Predictive systems turn probabilities into decisions that affect lives, often without explanation or appeal. Models trained on historical data reproduce discrimination through proxies. Accountability diffuses across teams and vendors, and feedback loops entrench early differences. Tracking builds profiles that can be misused, consent is often not meaningful, and accumulated data concentrates power while being a liability.
@@ -202,3 +242,7 @@ can a person leave?         consent enforced, deletion reaches derived data and 
 ```
 
 Treat the people in your data as people: minimize and expire data, measure fairness, keep decisions accountable, and make consent and deletion work end to end.
+
+![Summary: an engineer's checklist](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing-11-summary-an-engineer-s-checklist.png)
+
+*Source: [`diagrams/right-thing.drawio`](/content/14_Designing_Data_Intensive_Applications/14_Doing_the_Right_Thing/diagrams/right-thing.drawio), page 11.*
