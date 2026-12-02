@@ -15,6 +15,10 @@ rolling deploy: both directions happen at once
 
 Encoding turns in-memory objects into bytes, and every format choice is really a choice about backward and forward compatibility.
 
+![Encoding, decoding and the terminology clash](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-1-encoding-decoding-and-the-terminology-clash.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 1.*
+
 ## Language-specific formats
 
 Most languages have built-in serialization: Java's `java.io.Serializable`, Python's `pickle`, Ruby's `Marshal`, and .NET's old `BinaryFormatter`. They are convenient because one call saves any object graph, but they have serious problems. The data is tied to one language, so a Go service cannot read a pickled Python object. Versioning is usually an afterthought, so a refactored class may fail to load old data. Performance and size are often poor; Java's built-in serialization is notoriously bloated.
@@ -34,6 +38,10 @@ pickle.loads(payload)                    # never do this with untrusted bytes
 
 Language-specific serialization is convenient but locks you to one language, versions poorly and can execute code on decode, so never use it across trust boundaries.
 
+![Language-specific formats](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-2-language-specific-formats.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 2.*
+
 ## JSON, XML and CSV pitfalls
 
 JSON, XML and CSV are text formats that every language can read, which makes them the default for public APIs and data exchange. They are human-readable but have well-known pitfalls. JSON does not distinguish integers from floats, and JavaScript parses every number as a 64-bit float, so integers above 2^53 lose precision. That is why the Twitter API added string versions of its 64-bit tweet IDs. JSON and XML have no binary type, so bytes travel as Base64, which is about 33% larger.
@@ -50,6 +58,10 @@ print(big_id, int(as_float), big_id == int(as_float))
 ```
 
 Text formats are universal but imprecise: JSON numbers lose precision above 2^53, binary needs Base64, and CSV has no schema.
+
+![JSON, XML and CSV pitfalls](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-3-json-xml-and-csv-pitfalls.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 3.*
 
 ## JSON Schema and binary JSON encodings
 
@@ -68,6 +80,10 @@ print(len(text), "bytes as JSON;", names, "of them are field names")
 ```
 
 JSON Schema adds validation to JSON with tricky open-versus-closed choices, and binary JSON variants save space only modestly because they still carry every field name.
+
+![JSON Schema and binary JSON encodings](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-4-json-schema-and-binary-json-encodings.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 4.*
 
 ## Protocol Buffers and field tags
 
@@ -92,6 +108,10 @@ print(msg.hex(" "), len(msg), "bytes")
 
 Protocol Buffers encode fields by numeric tag and wire type with compact varints, so tags, not names, are the permanent contract.
 
+![Protocol Buffers and field tags](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-5-protocol-buffers-and-field-tags.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 5.*
+
 ## Schema evolution with field tags
 
 Field tags make compatibility rules simple. To add a field, give it a new tag number. Old code reading new data sees an unknown tag; the wire type tells it how many bytes to skip, so forward compatibility holds. Modern protobuf runtimes even preserve unknown fields when re-encoding, so a message can pass through an old service without losing the new field. New code reading old data finds the field missing and uses the default value, so backward compatibility holds as long as the new field is optional or has a sensible default.
@@ -115,6 +135,10 @@ print({old_reader.get(t, f"unknown#{t}"): v for t, v in decode(new_msg).items()}
 
 Add fields with fresh optional tags, never reuse tags, and let old readers skip unknown tags by wire type to keep both directions of compatibility.
 
+![Schema evolution with field tags](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-6-schema-evolution-with-field-tags.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 6.*
+
 ## Avro: writer's and reader's schemas
 
 Apache Avro, from the Hadoop ecosystem, also uses a schema but encodes no tags at all: the bytes are just the values, concatenated in schema order, so it is the most compact of the three. To decode, you need the exact schema the data was written with, the writer's schema. The application decoding it has its own reader's schema. The Avro library resolves the two by matching fields by name: fields in the writer's schema that the reader lacks are skipped, and fields the reader expects but the writer lacks are filled from the reader's default values.
@@ -134,6 +158,10 @@ print(resolved)
 
 Avro stores bare values and resolves the writer's schema against the reader's by field name, so fields may be added or removed only when they have defaults.
 
+![Avro: writer's and reader's schemas](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-7-avro-writer-s-and-reader-s-schemas.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 7.*
+
 ## Finding the writer's schema and dynamically generated schemas
 
 Since Avro data cannot be decoded without the writer's schema, the reader must find it, and the answer depends on context. A large file of many records (an Avro object container file, common in data lakes) stores the writer's schema once in its header. In a database where records were written over years with different schemas, each record carries a small version number pointing to a table of schemas. In Kafka, each message starts with a magic byte and a 4-byte schema ID, and consumers fetch the schema from a schema registry such as Confluent Schema Registry or Apicurio, which can also reject incompatible new versions. For a network connection, the two sides can negotiate the schema once when the connection opens.
@@ -152,6 +180,10 @@ print(magic, schema_id, json.dumps(registry[schema_id]["fields"]))
 
 Readers find Avro's writer's schema in a file header, a per-record version or a schema registry, and tag-free schemas can be generated automatically from database tables.
 
+![Finding the writer's schema and dynamically generated schemas](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-8-finding-the-writer-s-schema-and-dynamically.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 8.*
+
 ## The merits of schemas
 
 Binary formats with schemas (Protocol Buffers, Avro, Thrift) have several advantages over schemaless JSON. They are much more compact because field names are omitted. The schema is documentation that is always up to date, because decoding depends on it. A registry of schemas lets you check forward and backward compatibility before deploying. In statically typed languages, code generation gives compile-time type checking of the data you produce and consume.
@@ -167,6 +199,10 @@ Avro          small  no (schema id)    yes (registry)  optional        no
 ```
 
 Schema-based binary formats give compactness, always-current documentation, compatibility checks and typed code, at the cost of tooling and a less readable wire format.
+
+![The merits of schemas](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-9-the-merits-of-schemas.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 9.*
 
 ## Dataflow through databases
 
@@ -188,6 +224,10 @@ print(old_update_bad(row)); print(old_update_good(row))
 ```
 
 Database rows outlive the code that wrote them, so readers must handle old shapes, writers must preserve unknown fields, and archives should be written in one current schema.
+
+![Dataflow through databases](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-10-dataflow-through-databases.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 10.*
 
 ## Services: REST and RPC
 
@@ -211,6 +251,10 @@ print(charge(50, key), "|", charge(50, key), "|", len(processed))   # retry afte
 
 REST uses HTTP's own semantics and RPC hides the network behind function calls, but every remote call needs timeouts, retries and idempotency because the network is not a function call.
 
+![Services: REST and RPC](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-11-services-rest-and-rpc.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 11.*
+
 ## Load balancers, service discovery and service meshes
 
 Clients need to find a healthy instance of the service they call. Hardware or software load balancers (AWS ALB, HAProxy, Envoy, NGINX) spread requests over instances and remove unhealthy ones using health checks. DNS returns several addresses for a name, but caching makes changes propagate slowly. Service discovery systems such as Consul, etcd-backed registries, Kubernetes Services with CoreDNS, and Eureka track which instances are alive and where, so clients or proxies get an up-to-date list.
@@ -227,6 +271,10 @@ print([next(rr) for _ in range(4)])
 ```
 
 Load balancers, service discovery and service meshes route calls to healthy instances and add retries, TLS and telemetry, at the cost of latency and complexity.
+
+![Load balancers, service discovery and service meshes](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-12-load-balancers-service-discovery-and-service.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 12.*
 
 ## Evolving service APIs
 
@@ -245,6 +293,10 @@ print(handle_v2({"id": 1, "amount": 500}), handle_v2({"id": 2, "amount": 9, "cur
 ```
 
 Evolve service APIs additively, have clients ignore unknown fields, and introduce explicit versions with a deprecation plan only for breaking changes.
+
+![Evolving service APIs](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-13-evolving-service-apis.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 13.*
 
 ## Durable execution and workflows
 
@@ -269,6 +321,10 @@ print(calls, history)
 
 Durable execution records each activity's result so a crashed workflow replays to where it stopped, which requires deterministic workflow code and idempotent activities.
 
+![Durable execution and workflows](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-14-durable-execution-and-workflows.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 14.*
+
 ## Event-driven architectures: brokers and actors
 
 The third dataflow mode is asynchronous messaging. A process sends a message and does not wait for the result. Usually the message goes through a message broker: RabbitMQ, ActiveMQ or Amazon SQS (queues), or Kafka, Amazon Kinesis and Apache Pulsar (logs). The broker buffers messages if the consumer is slow or down, redelivers after crashes, decouples senders from the identity and number of receivers, and lets one message fan out to several consumers. The sender usually expects no reply, or receives one later on another channel. Messages need the same compatibility discipline as databases, because producers and consumers deploy independently. A consumer that republishes a message must preserve unknown fields.
@@ -290,6 +346,10 @@ print(msg["id"], msg.get("gift", False), consume("orders"))
 
 Brokers decouple senders from receivers with buffering, redelivery and fan-out, and actor frameworks spread stateful message-driven entities across nodes, but both need compatible encodings.
 
+![Event-driven architectures: brokers and actors](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-15-event-driven-architectures-brokers-and-actors.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 15.*
+
 ## Summary: compatibility across dataflows
 
 Encodings determine how cheaply a system can evolve. Language-specific formats are risky outside one process. JSON, XML and CSV are universal but vague about numbers, binary data and schemas. Protocol Buffers and Thrift use field tags, while Avro resolves a writer's schema against a reader's schema by name. Both give compact data and checkable compatibility when you follow their rules: add optional fields, never reuse tags, and give Avro fields defaults.
@@ -305,3 +365,7 @@ messaging     producer → many consumers       schema registry, compat checks i
 ```
 
 Pick an encoding with explicit evolution rules and make sure every dataflow tolerates old and new versions at the same time.
+
+![Summary: compatibility across dataflows](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding-16-summary-compatibility-across-dataflows.png)
+
+*Source: [`diagrams/encoding.drawio`](/content/14_Designing_Data_Intensive_Applications/05_Encoding_and_Evolution/diagrams/encoding.drawio), page 16.*
