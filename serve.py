@@ -30,6 +30,11 @@ NOTES_FILE_EXCLUSIONS = frozenset({"concepts.md", "drills.md"})
 QUIZ_DB_ENV = "SWE_STUDY_GUIDE_QUIZ_DB"
 DEFAULT_QUIZ_DB = ROOT / ".local" / "quiz.sqlite3"
 MAX_QUIZ_BODY_BYTES = 256 * 1024
+# Directory names turn "_" into spaces, which cannot express every title. A course listed here
+# keeps its directory name for links but shows this title instead.
+TECHNOLOGY_TITLE_OVERRIDES = {
+    "14_Designing_Data_Intensive_Applications": "Designing Data-Intensive Applications",
+}
 
 
 def natural_sort_key(s: str):
@@ -47,7 +52,7 @@ def build_content_index() -> dict:
         if not match:
             continue
         tech_num = int(match.group(1))
-        tech_title = match.group(2).replace("_", " ")
+        tech_title = TECHNOLOGY_TITLE_OVERRIDES.get(tech_dir.name, match.group(2).replace("_", " "))
 
         has_technology_concepts = (tech_dir / "technology_concepts.md").exists()
         groups_file = tech_dir / "topic_groups.json"

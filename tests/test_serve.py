@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import re
 import sys
 from pathlib import Path
 
-from src.quiz_bank import concept_titles
+from src.quiz_bank import concept_titles, slugify
 
 
 def import_serve_module():
@@ -132,6 +133,59 @@ def test_spring_boot_lists_fundamentals_before_part_one() -> None:
     assert [topic["num"] for topic in topics[:9]] == list(range(1, 10))
     assert [topic["group"] for topic in topics[:9]] == ["Part 0 · Spring fundamentals"] * 8 + ["Part 1 · Basics"]
     assert all(topic["hasConcepts"] and topic["hasDrills"] for topic in topics[:8])
+
+
+DDIA_DIR = "14_Designing_Data_Intensive_Applications"
+DDIA_TOPICS = (
+    ("01_Trade_Offs_in_Data_Systems_Architecture", "Part 1 · Foundations of data systems"),
+    ("02_Defining_Nonfunctional_Requirements", "Part 1 · Foundations of data systems"),
+    ("03_Data_Models_and_Query_Languages", "Part 1 · Foundations of data systems"),
+    ("04_Storage_and_Retrieval", "Part 1 · Foundations of data systems"),
+    ("05_Encoding_and_Evolution", "Part 1 · Foundations of data systems"),
+    ("06_Replication", "Part 2 · Distributed data"),
+    ("07_Sharding", "Part 2 · Distributed data"),
+    ("08_Transactions", "Part 2 · Distributed data"),
+    ("09_The_Trouble_with_Distributed_Systems", "Part 2 · Distributed data"),
+    ("10_Consistency_and_Consensus", "Part 2 · Distributed data"),
+    ("11_Batch_Processing", "Part 3 · Derived data"),
+    ("12_Stream_Processing", "Part 3 · Derived data"),
+    ("13_A_Philosophy_of_Streaming_Systems", "Part 3 · Derived data"),
+    ("14_Doing_the_Right_Thing", "Part 4 · Doing the right thing"),
+)
+
+
+def test_ddia_course_exposes_chapters_in_book_order_with_hyphenated_title() -> None:
+    index = serve_module.build_content_index()
+    tech = next(tech for tech in index["technologies"] if tech["dir"] == DDIA_DIR)
+    topics = tech["topics"]
+
+    assert tech["title"] == "Designing Data-Intensive Applications"
+    assert tech["hasTechnologyConcepts"] is True
+    assert [(topic["dir"], topic["group"]) for topic in topics] == list(DDIA_TOPICS[: len(topics)])
+    assert all(topic["notesFile"] == "notes.md" and topic["hasConcepts"] and topic["hasDrills"] for topic in topics)
+
+    other_titles = {tech["dir"]: tech["title"] for tech in index["technologies"] if tech["dir"] != DDIA_DIR}
+    assert other_titles["09_System_Design_Interview"] == "System Design Interview"
+    assert other_titles["12_ASP.NET_Core"] == "ASP.NET Core"
+
+
+def test_ddia_cards_and_drills_link_to_real_cards() -> None:
+    root = Path(__file__).resolve().parent.parent / "content"
+    course = root / DDIA_DIR
+    link = re.compile(r"\(#([^/)]+)/([^/)]+)(?:/concepts/([a-z0-9-]+))?\)")
+    files = sorted(course.glob("*/*.md")) + [course / "technology_concepts.md"]
+    assert files
+    # While the course is being written, links may point at a chapter that is not on disk yet.
+    unwritten = {topic for topic, _ in DDIA_TOPICS if not (course / topic).is_dir()}
+    for path in files:
+        for tech_dir, topic_dir, slug in link.findall(path.read_text(encoding="utf-8")):
+            topic_path = root / tech_dir / topic_dir
+            if tech_dir == DDIA_DIR and topic_dir in unwritten:
+                continue
+            assert topic_path.is_dir(), f"{path.name}: missing topic {tech_dir}/{topic_dir}"
+            if slug:
+                titles = concept_titles((topic_path / "concepts.md").read_text(encoding="utf-8"))
+                assert slug in {slugify(title) for title in titles}, f"{path}: missing card {topic_dir}/{slug}"
 
 
 def test_aspnet_core_exposes_part_three_in_chapter_order() -> None:
