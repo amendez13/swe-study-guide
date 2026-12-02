@@ -19,6 +19,10 @@ print(db.execute("select json_extract(body, '$.variants[1].stock') from products
 
 Choose relational or document by access pattern: nested trees read together suit documents, many-to-many references queried many ways suit tables.
 
+![Relational versus document models](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-1-relational-versus-document-models.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 1.*
+
 ## The object-relational mismatch
 
 Application code works with objects: a `Customer` holding a list of `Address` objects and a list of `Order` objects, each holding line items. Relational tables are flat, so saving that graph means splitting it across several tables and reassembling it with joins. The awkward translation layer is called the object-relational impedance mismatch. ORMs such as Hibernate, SQLAlchemy, Entity Framework and ActiveRecord automate it, but they hide queries and make classic mistakes easy, such as the N+1 pattern where loading 100 orders fires 101 queries.
@@ -39,6 +43,10 @@ print(len(queries), "queries; a join or 'where id in (...)' needs", 2)
 ```
 
 ORMs bridge objects and tables but can hide expensive query patterns; documents remove the mismatch only for self-contained trees.
+
+![The object-relational mismatch](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-2-the-object-relational-mismatch.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 2.*
 
 ## Normalization, denormalization and joins
 
@@ -62,6 +70,10 @@ print(db.execute("select c.id, ci.name, c.city_name from customers c join cities
 ```
 
 Normalize the system of record so each fact lives once, and denormalize only for a named hot read path with a stated sync mechanism.
+
+![Normalization, denormalization and joins](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-3-normalization-denormalization-and-joins.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 3.*
 
 ## Many-to-one and many-to-many relationships
 
@@ -88,6 +100,10 @@ print(db.execute("""select t.label, group_concat(p.name) from tags t join produc
 
 Relational junction tables handle many-to-one and many-to-many links in both directions; document stores need duplication or application-side joins.
 
+![Many-to-one and many-to-many relationships](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-4-many-to-one-and-many-to-many-relationships.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 4.*
+
 ## Star and snowflake schemas for analytics
 
 Warehouses usually use dimensional modeling. In the middle is a fact table with one row per event, such as one per sale line, page view or ride. It holds numeric measures (quantity, price, duration) and foreign keys to dimension tables. Dimensions describe the who, what, where and when: `dim_product`, `dim_store`, `dim_date`, `dim_customer`. Drawn out, the fact table sits in the center with dimensions around it, which gives the star schema its name. A snowflake schema normalizes dimensions further, for example `dim_product → dim_brand → dim_manufacturer`.
@@ -113,6 +129,10 @@ print(db.execute("""select d.month, s.region, sum(f.cents) from fact_sales f joi
 
 Analytics schemas put events in a large fact table surrounded by descriptive dimension tables (star), optionally normalized further (snowflake).
 
+![Star and snowflake schemas for analytics](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-5-star-and-snowflake-schemas-for-analytics.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 5.*
+
 ## When to use which model: schema flexibility and locality
 
 Document databases are often called schemaless, but the code reading the data always assumes a structure. The real distinction is schema-on-read versus schema-on-write. Schema-on-write, as in relational tables, rejects data that does not match the declared columns, so a format change needs a migration. Schema-on-read accepts any document, so the application must handle old and new shapes, for example a `name` field split into `first_name` and `last_name` only in newer documents.
@@ -129,6 +149,10 @@ print([full_name(d) for d in docs])
 ```
 
 Schema-on-write enforces structure at the database, schema-on-read pushes it into every reader, and document locality helps only when you read the whole aggregate.
+
+![When to use which model: schema flexibility and locality](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-6-when-to-use-which-model-schema-flexibility-and.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 6.*
 
 ## Property graphs
 
@@ -150,6 +174,10 @@ print(out_edges["pkg:http"], in_edges["pkg:tls"])
 
 A property graph stores labeled vertices and edges with properties and indexes both directions, suiting data where many-to-many links dominate.
 
+![Property graphs](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-7-property-graphs.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 7.*
+
 ## The Cypher query language
 
 Cypher is a declarative query language for property graphs, created for Neo4j and the basis of the ISO GQL standard published in 2024. Patterns are drawn in ASCII art: `(a:Person)-[:WORKS_AT]->(c:Company)` matches a person vertex connected by a `WORKS_AT` edge to a company vertex. Variable-length paths use `*`: `-[:REPORTS_TO*1..]->` follows one or more hops, which is how you query hierarchies of unknown depth.
@@ -164,6 +192,10 @@ RETURN DISTINCT p.name ORDER BY p.name;
 ```
 
 Cypher matches ASCII-art graph patterns declaratively, making variable-length traversals one line, but unbounded paths need depth limits.
+
+![The Cypher query language](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-8-the-cypher-query-language.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 8.*
 
 ## Graph queries in SQL: recursive CTEs
 
@@ -189,6 +221,10 @@ print([r[0] for r in db.execute(q)])
 
 Recursive CTEs let SQL traverse graphs of unknown depth; they are more verbose than Cypher but avoid a second database.
 
+![Graph queries in SQL: recursive CTEs](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-9-graph-queries-in-sql-recursive-ctes.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 9.*
+
 ## Triple stores and SPARQL
 
 A triple store represents all data as (subject, predicate, object) statements: `(:tls, :usedBy, :http)`, `(:tls, :license, "MIT")`. The object is either another node, which makes the triple an edge, or a literal value, which makes it a property. This is equivalent to a property graph with a different surface. RDF (Resource Description Framework) is the W3C standard format, where subjects and predicates are URIs so that datasets from different organizations can be merged without name clashes. Wikidata publishes its knowledge graph this way.
@@ -206,6 +242,10 @@ print(query(p="license"))
 ```
 
 Triple stores model everything as subject-predicate-object statements queried with SPARQL patterns, which is well suited to merging data from many sources.
+
+![Triple stores and SPARQL](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-10-triple-stores-and-sparql.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 10.*
 
 ## Datalog: recursive rules
 
@@ -228,6 +268,10 @@ print(sorted(z for (x, z) in reach if x == "web"))
 
 Datalog derives facts from recursive rules evaluated to a fixpoint, which makes it a clean fit for transitive relationships such as permissions and reachability.
 
+![Datalog: recursive rules](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-11-datalog-recursive-rules.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 11.*
+
 ## GraphQL
 
 GraphQL is a query language for APIs, not for databases. A client sends a query describing exactly which fields and nested objects it wants, and the server returns JSON of the same shape. That removes over-fetching, where the client gets fields it does not need, and under-fetching, where it needs several round trips. Mobile clients on slow networks benefit most. The server defines a typed schema, and each field is backed by a resolver function that may call databases or other services.
@@ -247,6 +291,10 @@ print([authors[p["author_id"]] for p in posts], calls)
 ```
 
 GraphQL lets clients request exactly the nested fields they need, and servers must batch resolvers and limit query cost.
+
+![GraphQL](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-12-graphql.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 12.*
 
 ## Event sourcing and CQRS
 
@@ -268,6 +316,10 @@ print(balance(events), balance(events[:2]))          # current state, and state 
 
 Event sourcing makes an append-only event log the source of truth, and CQRS derives separate read models from it, trading eventual consistency for history and flexibility.
 
+![Event sourcing and CQRS](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-13-event-sourcing-and-cqrs.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 13.*
+
 ## DataFrames, matrices and arrays
 
 DataFrames (pandas, Polars, Spark DataFrames, R) represent data as a table of named columns that you transform with a chain of operations: filter, group, join, pivot. The API is imperative-looking, but modern engines such as Polars' lazy mode and Spark build a query plan and optimize it like SQL. DataFrames are the working format of data science because they move easily between relational tables and the numeric matrices that machine learning needs.
@@ -287,6 +339,10 @@ print(items, matrix)
 
 DataFrames bridge relational tables and numeric arrays, and analytics pipelines constantly convert between long tables and wide, often sparse, matrices.
 
+![DataFrames, matrices and arrays](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-14-dataframes-matrices-and-arrays.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 14.*
+
 ## Summary: picking a data model
 
 Each data model makes some queries natural and others awkward. Relational tables handle many-to-one and many-to-many relationships and ad hoc queries. Documents suit self-contained trees loaded as a unit. Graphs suit densely connected data traversed many hops deep, through Cypher, SPARQL, Datalog or recursive SQL. Event logs keep history and let you derive any number of read models. DataFrames and arrays feed analytics and machine learning.
@@ -304,3 +360,7 @@ numeric modeling                        DataFrame / array
 ```
 
 Match the data model to the dominant access pattern, prefer declarative query languages, and derive other views rather than forcing one model to do everything.
+
+![Summary: picking a data model](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models-15-summary-picking-a-data-model.png)
+
+*Source: [`diagrams/data-models.drawio`](/content/14_Designing_Data_Intensive_Applications/03_Data_Models_and_Query_Languages/diagrams/data-models.drawio), page 15.*
