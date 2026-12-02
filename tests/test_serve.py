@@ -161,8 +161,16 @@ def test_ddia_course_exposes_chapters_in_book_order_with_hyphenated_title() -> N
 
     assert tech["title"] == "Designing Data-Intensive Applications"
     assert tech["hasTechnologyConcepts"] is True
-    assert [(topic["dir"], topic["group"]) for topic in topics] == list(DDIA_TOPICS[: len(topics)])
+    assert [(topic["dir"], topic["group"]) for topic in topics] == list(DDIA_TOPICS)
     assert all(topic["notesFile"] == "notes.md" and topic["hasConcepts"] and topic["hasDrills"] for topic in topics)
+
+    root = Path(__file__).resolve().parent.parent / "content" / DDIA_DIR
+    for topic_dir, _ in DDIA_TOPICS:
+        concepts = (root / topic_dir / "concepts.md").read_text(encoding="utf-8")
+        drills = (root / topic_dir / "drills.md").read_text(encoding="utf-8")
+        assert 10 <= len(concept_titles(concepts)) <= 19, topic_dir
+        assert 6 <= drills.count("\n## ") <= 9, topic_dir
+        assert "](/content/" not in concepts + drills, f"{topic_dir}: this course has no diagrams yet"
 
     other_titles = {tech["dir"]: tech["title"] for tech in index["technologies"] if tech["dir"] != DDIA_DIR}
     assert other_titles["09_System_Design_Interview"] == "System Design Interview"
@@ -175,13 +183,9 @@ def test_ddia_cards_and_drills_link_to_real_cards() -> None:
     link = re.compile(r"\(#([^/)]+)/([^/)]+)(?:/concepts/([a-z0-9-]+))?\)")
     files = sorted(course.glob("*/*.md")) + [course / "technology_concepts.md"]
     assert files
-    # While the course is being written, links may point at a chapter that is not on disk yet.
-    unwritten = {topic for topic, _ in DDIA_TOPICS if not (course / topic).is_dir()}
     for path in files:
         for tech_dir, topic_dir, slug in link.findall(path.read_text(encoding="utf-8")):
             topic_path = root / tech_dir / topic_dir
-            if tech_dir == DDIA_DIR and topic_dir in unwritten:
-                continue
             assert topic_path.is_dir(), f"{path.name}: missing topic {tech_dir}/{topic_dir}"
             if slug:
                 titles = concept_titles((topic_path / "concepts.md").read_text(encoding="utf-8"))
