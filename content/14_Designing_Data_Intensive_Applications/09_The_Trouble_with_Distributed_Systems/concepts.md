@@ -19,6 +19,10 @@ print([call_shard(i) for i in range(8)])            # one request, eight shards,
 
 Distributed systems fail partially and nondeterministically, so every component must expect and tolerate faults in the others.
 
+![Faults and partial failures](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-1-faults-and-partial-failures.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 1.*
+
 ## Unreliable networks and the limits of TCP
 
 Most distributed systems in data centers and the cloud are shared-nothing machines connected by an asynchronous packet network. Such a network gives no guarantee about when, or whether, a message arrives. A request can be lost, delayed in a queue, delivered while the remote node is crashed or paused, or processed with the reply lost or delayed on the way back. From the sender's side, all of these look the same: no response yet. The only practical tool is a timeout, and when it fires you still do not know whether the remote node processed the request.
@@ -33,6 +37,10 @@ client ──request──► server ok ──reply──► ✗ lost  ┘
 ```
 
 The network can lose or delay any message, so a missing reply never tells you what happened, and TCP does not make operations reliable end to end.
+
+![Unreliable networks and the limits of TCP](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-2-unreliable-networks-and-the-limits-of-tcp.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 2.*
 
 ## Network faults in practice and partitions
 
@@ -53,6 +61,10 @@ print(side_a, "majority" if len(side_a) > len(nodes) // 2 else "minority")
 ```
 
 Network faults, including partitions where both sides keep running, happen regularly in practice, so systems must define and test how they behave during them.
+
+![Network faults in practice and partitions](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-3-network-faults-in-practice-and-partitions.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 3.*
 
 ## Fault detection
 
@@ -76,6 +88,10 @@ for silence in (1.1, 1.5, 3.0):
 
 Failure detection mostly means timeouts on silence, which cannot distinguish a dead node from a slow one, so detectors trade speed against false positives.
 
+![Fault detection](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-4-fault-detection.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 4.*
+
 ## Timeouts and unbounded delays
 
 How long should a timeout be? Short timeouts detect failures quickly but declare nodes dead when they are merely slow. If the node was actually working, its work may be done twice, and moving its load to other nodes can overload them and cause a cascading failure. Long timeouts mean users wait a long time before anything recovers. If the network had a guaranteed maximum delay d and nodes always replied within r, then 2d + r would be a perfect timeout. Real networks have no such bound.
@@ -94,6 +110,10 @@ print([round(backoff(a), 2) for a in range(6)])
 
 Network and processing delays are unbounded because of queueing, so set timeouts from measured latency distributions and retry with jittered exponential backoff.
 
+![Timeouts and unbounded delays](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-5-timeouts-and-unbounded-delays.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 5.*
+
 ## Synchronous versus asynchronous networks
 
 A fixed-line telephone network is synchronous: a call reserves a fixed amount of bandwidth (a circuit) along the entire path for its whole duration, so delay is bounded and there is no queueing. Data center and internet networks are packet-switched: they share bandwidth dynamically, and packets queue when links are busy. Why not build data networks like circuits to make delay predictable? Because data traffic is bursty. A file transfer or web page wants as much bandwidth as possible for a short time and none afterwards, so reserving a fixed circuit would waste capacity. Packet switching maximizes utilization and makes latency variable.
@@ -109,6 +129,10 @@ failure detection    simple timeouts work            timeouts are guesses
 ```
 
 Packet-switched networks share bandwidth for high utilization, which makes delays unbounded, so systems cannot rely on predictable network latency.
+
+![Synchronous versus asynchronous networks](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-6-synchronous-versus-asynchronous-networks.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 6.*
 
 ## Time-of-day versus monotonic clocks
 
@@ -128,6 +152,10 @@ print(elapsed >= 0, type(start_wall).__name__, time.get_clock_info("monotonic").
 
 Use monotonic clocks for durations and timeouts on one machine, and wall clocks only for timestamps, because wall clocks can jump.
 
+![Time-of-day versus monotonic clocks](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-7-time-of-day-versus-monotonic-clocks.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 7.*
+
 ## Clock synchronization and accuracy
 
 Monotonic clocks need no synchronization, but time-of-day clocks must be set from an external source, and the methods are less accurate than most people assume. The quartz oscillator in a typical server drifts, and Google's assumption for its servers is up to 200 ppm, about 17 seconds per day, if never corrected. NTP corrects this by polling servers over the network, so its accuracy is limited by network delay, typically within a few milliseconds on a good LAN and tens of milliseconds or worse over the internet, with spikes during congestion. A misconfigured or firewalled NTP client can drift for days unnoticed.
@@ -145,6 +173,10 @@ print(f"NTP-corrected offset ~5 ms means ordering events < 10 ms apart across no
 ```
 
 Clocks drift and NTP corrects them only to within network-delay accuracy, so treat cross-machine time differences as uncertain by milliseconds.
+
+![Clock synchronization and accuracy](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-8-clock-synchronization-and-accuracy.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 8.*
 
 ## Relying on synchronized clocks
 
@@ -166,6 +198,10 @@ print(f"commit wait {(latest - earliest) * 1000:.0f} ms before the write becomes
 
 Timestamps from different machines cannot order events safely unless the system knows and waits out the clock uncertainty, as Spanner's TrueTime commit wait does.
 
+![Relying on synchronized clocks](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-9-relying-on-synchronized-clocks.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 9.*
+
 ## Process pauses
 
 A node can stop executing for a surprisingly long time and then continue as if nothing happened. Causes include stop-the-world garbage collection pauses (seconds in badly tuned JVMs), a VM being suspended or live-migrated, a laptop lid closing, the OS switching to another thread under CPU contention, synchronous disk I/O on a slow or network-attached disk, page faults when memory is swapped, and `SIGSTOP`. The paused code does not notice: it may check that its lease is valid, pause for 15 seconds, then write as if it still holds the lease.
@@ -184,6 +220,10 @@ print(f"wrote at t={now}, lease expired at {lease_expires}: stale={now > lease_e
 ```
 
 A process can pause for seconds at any instruction without noticing, so time-based checks such as lease validity must be backed by fencing.
+
+![Process pauses](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-10-process-pauses.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 10.*
 
 ## Knowledge, truth and the majority
 
@@ -204,6 +244,10 @@ for n in (2, 3, 4, 5, 7):
 ```
 
 No node can trust its own view, so distributed systems decide by majority quorums, whose overlap prevents two conflicting decisions.
+
+![Knowledge, truth and the majority](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-11-knowledge-truth-and-the-majority.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 11.*
 
 ## Distributed locks, leases and fencing
 
@@ -228,6 +272,10 @@ print(s.write(token_b, "B's write")); print(s.write(token_a, "A's late write"))
 
 Leases alone fail when a holder pauses past expiry, so every grant carries a monotonically increasing fencing token and the storage rejects writes with older tokens.
 
+![Distributed locks, leases and fencing](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-12-distributed-locks-leases-and-fencing.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 12.*
+
 ## Byzantine faults
 
 Fencing assumes nodes are honest but unreliable: they may be slow or crash, but they do not lie. A Byzantine fault is a node that behaves arbitrarily, sending corrupted or contradictory messages, claiming to have data it does not, or deliberately cheating. A Byzantine fault-tolerant (BFT) system keeps working correctly even if some nodes are faulty in this way; classic results show that tolerating f such nodes needs more than 3f nodes in total (for example 4 nodes to tolerate 1), rather than 2f + 1 for crash faults.
@@ -248,6 +296,10 @@ print("BFT nodes needed to tolerate 1 liar:", 3 * 1 + 1)
 
 Byzantine faults are arbitrary or malicious behavior, which needs more than 3f nodes to tolerate; inside one organization, checksums and input validation are usually enough.
 
+![Byzantine faults](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-13-byzantine-faults.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 13.*
+
 ## System models
 
 To reason about algorithms, we describe what faults they must tolerate with a system model. Timing models: the synchronous model assumes bounded network delay, pause time and clock error, which is unrealistic; the asynchronous model makes no timing assumptions at all and has no clocks, which is very restrictive; the partially synchronous model says the system behaves synchronously most of the time but sometimes exceeds the bounds, which is the realistic one. Node failure models: crash-stop (a node fails and never returns), crash-recovery (a node may crash and later return, with durable storage surviving and memory lost), and Byzantine (arbitrary behavior).
@@ -264,6 +316,10 @@ node model             crash-stop | crash-recovery (Raft, Paxos) | Byzantine (bl
 ```
 
 A system model states the timing and failure assumptions an algorithm relies on; most real systems assume partial synchrony and crash-recovery nodes.
+
+![System models](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-14-system-models.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 14.*
 
 ## Correctness: safety and liveness
 
@@ -284,6 +340,10 @@ for step, (term, node) in enumerate(trace):
 ```
 
 Safety properties say nothing bad ever happens and must hold under all faults, while liveness properties say something good eventually happens and may wait for faults to clear.
+
+![Correctness: safety and liveness](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-15-correctness-safety-and-liveness.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 15.*
 
 ## Model checking and specification languages
 
@@ -311,6 +371,10 @@ print("interleavings violating x == 2:", bad, "of 6")
 
 Model checkers such as TLA+'s explore every interleaving of a small specification to find invariant violations that ordinary tests almost never hit.
 
+![Model checking and specification languages](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-16-model-checking-and-specification-languages.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 16.*
+
 ## Fault injection and deterministic simulation testing
 
 Fault injection tests the real system by deliberately breaking things: kill processes, pause them with `SIGSTOP`, drop or delay packets with `tc netem` or iptables, partition the network, fill disks, skew clocks. Chaos engineering tools such as Netflix's Chaos Monkey, Gremlin, AWS Fault Injection Service and Chaos Mesh do this in staging or production. Jepsen, created by Kyle Kingsbury, combines fault injection with a checker that records client operations and verifies them against a consistency model; it has found data-loss and isolation bugs in MongoDB, Elasticsearch, etcd, CockroachDB, Redis and many others.
@@ -333,6 +397,10 @@ print(simulate(42), simulate(42) == simulate(42))   # a failing seed replays exa
 
 Fault injection breaks the real system on purpose, and deterministic simulation runs it under seeded, replayable faults so rare bugs can be found and reproduced.
 
+![Fault injection and deterministic simulation testing](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-17-fault-injection-and-deterministic-simulation.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 17.*
+
 ## Summary: designing for distrust
 
 Distributed systems face problems that single machines never show. Packets can be lost or delayed without bound, replies can vanish, and you cannot tell a dead node from a slow one, so timeouts are guesses tuned from measurements. Clocks drift and jump; use monotonic clocks for durations and do not order cross-node events by wall-clock time unless the system knows its clock uncertainty, as Spanner does. Processes pause for seconds at any point, so a lease check is not enough; fence writes with increasing tokens.
@@ -350,3 +418,7 @@ untested fault paths      surprises in production         TLA+, Jepsen, chaos, D
 ```
 
 Assume messages, clocks and processes are all unreliable, decide by majority, fence stale actors, and test fault handling deliberately.
+
+![Summary: designing for distrust](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble-18-summary-designing-for-distrust.png)
+
+*Source: [`diagrams/distributed-trouble.drawio`](/content/14_Designing_Data_Intensive_Applications/09_The_Trouble_with_Distributed_Systems/diagrams/distributed-trouble.drawio), page 18.*
