@@ -17,6 +17,10 @@ print(f"need at least {shards} shards (storage needs {-(-total_gb // node_gb)}, 
 
 Shard when data or write load exceeds one node, and expect cross-shard queries, transactions and indexes to become harder.
 
+![Pros and cons of sharding](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-1-pros-and-cons-of-sharding.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 1.*
+
 ## Sharding for multitenancy
 
 Software-as-a-service products serve many customers, or tenants, from shared infrastructure, and sharding by tenant is a natural fit. Each tenant's data lives in one shard, either a shared database holding many small tenants or a dedicated database for a big one. Citus (distributed Postgres), Vitess and many in-house SaaS platforms shard this way, with `tenant_id` as the leading column of every primary key.
@@ -36,6 +40,10 @@ print(placement)
 
 Sharding by tenant gives isolation, per-tenant operations and data residency, with pooled shards for small tenants and dedicated ones for large tenants.
 
+![Sharding for multitenancy](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-2-sharding-for-multitenancy.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 2.*
+
 ## Sharding by key range
 
 Key-range sharding assigns each shard a contiguous range of keys: shard 1 holds keys below `g`, shard 2 holds `g` up to `n`, and so on. Boundaries are chosen to balance data, not spaced evenly over the alphabet. Within a shard, keys are kept sorted, so range scans are efficient, such as "all events for sensor 42 between 10:00 and 11:00". HBase, Bigtable, Spanner, CockroachDB, TiKV, YugabyteDB (as an option) and MongoDB's ranged sharding work this way.
@@ -54,6 +62,10 @@ print({k: shard(k) for k in keys})
 
 Key-range sharding keeps keys sorted for efficient range scans and splits ranges as they grow, but sequential keys concentrate writes on one shard.
 
+![Sharding by key range](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-3-sharding-by-key-range.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 3.*
+
 ## Hash modulo number of nodes
 
 Hash sharding applies a hash function to the key and uses the hash to pick a shard, so even similar keys such as consecutive timestamps scatter evenly. The hash must be stable across processes and languages; Java's `Object.hashCode()` or Python's randomized `hash()` are not, so systems use MD5, MurmurHash3 (Cassandra) or xxHash. Range queries on the key are lost, since adjacent keys land on different shards.
@@ -71,6 +83,10 @@ print(f"{moved / len(keys):.0%} of keys move when going from 10 to 11 nodes")
 ```
 
 Hashing spreads keys evenly, but hash modulo node count moves almost all data when the node count changes.
+
+![Hash modulo number of nodes](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-4-hash-modulo-number-of-nodes.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 4.*
 
 ## A fixed number of shards
 
@@ -93,6 +109,10 @@ print(f"node count 4 -> 5 moved {moved / len(keys):.0%} of keys")
 ```
 
 A fixed number of shards keeps each key's shard stable and moves whole shards between nodes, but the shard count must be chosen with growth in mind.
+
+![A fixed number of shards](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-5-a-fixed-number-of-shards.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 5.*
 
 ## Hash-range sharding and consistent hashing
 
@@ -118,6 +138,10 @@ print(f"moved {moved / len(keys):.0%} (ideal 20%)")
 
 Hash-range sharding and consistent hashing spread keys evenly and move only about 1/N of the data when a node joins, with virtual nodes for balance.
 
+![Hash-range sharding and consistent hashing](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-6-hash-range-sharding-and-consistent-hashing.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 6.*
+
 ## Skewed workloads and relieving hot spots
 
 Even perfect hashing cannot balance load when one key is far hotter than the others: a celebrity's account, a viral product page, a flash-sale SKU, or a tenant who is 40% of all traffic. Every request for that key goes to the same shard, which saturates while others sit idle. Skew can also come from the data: one tenant or date range is far larger than the rest.
@@ -140,6 +164,10 @@ print(len(writes), "sub-keys, max per sub-key", max(writes.values()), "total", t
 
 Hot keys defeat hashing, so relieve them with caching for reads, salting or buffering for writes, load-based splits, or dedicated shards.
 
+![Skewed workloads and relieving hot spots](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-7-skewed-workloads-and-relieving-hot-spots.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 7.*
+
 ## Automatic versus manual rebalancing
 
 Rebalancing moves shards between nodes when nodes are added, removed or overloaded. Fully automatic rebalancing, as in CockroachDB, DynamoDB, MongoDB's balancer and Elasticsearch shard allocation, needs no operator but can be dangerous. Moving a shard is expensive (copying gigabytes across the network while serving traffic), and combined with automatic failure detection it can cascade. A node that is merely slow is declared dead, its shards are moved, the extra load slows other nodes, and they are declared dead in turn.
@@ -154,6 +182,10 @@ manual       operator       slow, does not scale             early HBase, hand-r
 ```
 
 Automatic rebalancing removes toil but can amplify failures, so throttle data movement and keep humans in the loop for large moves.
+
+![Automatic versus manual rebalancing](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-8-automatic-versus-manual-rebalancing.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 8.*
 
 ## Request routing
 
@@ -178,6 +210,10 @@ print(request("slot-1")); print(request("slot-1"))
 
 Requests reach the right shard through any-node forwarding, a routing tier or a smart client, backed by an authoritative shard map and redirects for stale caches.
 
+![Request routing](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-9-request-routing.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 9.*
+
 ## Local secondary indexes
 
 Secondary indexes do not map neatly to shards, because they are organized by a value other than the shard key, such as orders by status or users by email. In a local (document-partitioned) secondary index, each shard indexes only its own records. Writes are simple and fast, because a write touches only the shard that holds the record, which updates its own index in the same local transaction. MongoDB, Cassandra's native secondary indexes, Elasticsearch, Couchbase and DynamoDB's local secondary indexes work this way; in DynamoDB an LSI shares the base table's partition key.
@@ -197,6 +233,10 @@ print(hits, "shards queried:", len(shards))
 ```
 
 Local secondary indexes keep writes on one shard but force reads by the secondary value to scatter to every shard and gather the results.
+
+![Local secondary indexes](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-10-local-secondary-indexes.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 10.*
 
 ## Global secondary indexes
 
@@ -221,6 +261,10 @@ print("query one index shard:", s, global_idx[s]["red"])
 
 Global secondary indexes shard the index by the indexed value, so reads hit one index shard while writes need distributed or asynchronous index updates.
 
+![Global secondary indexes](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-11-global-secondary-indexes.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 11.*
+
 ## Summary: designing a sharding scheme
 
 Sharding spreads data and load over many nodes once one node is not enough, and the shard key decides how well it works. Key-range sharding keeps data sorted for range scans and splits ranges as they grow, but sequential keys create hot spots. Hash sharding spreads load evenly but loses range scans on the key. Avoid hash mod N; use a fixed number of shards, hash ranges or consistent hashing so that only a small fraction of data moves when nodes change. Tenant-based sharding adds isolation and residency for SaaS.
@@ -237,3 +281,7 @@ who owns the shard map?                    coordination service or gossip + redi
 ```
 
 Choose a shard key from the dominant access pattern, then check it against hot spots, range scans, secondary indexes, rebalancing and routing.
+
+![Summary: designing a sharding scheme](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding-12-summary-designing-a-sharding-scheme.png)
+
+*Source: [`diagrams/sharding.drawio`](/content/14_Designing_Data_Intensive_Applications/07_Sharding/diagrams/sharding.drawio), page 12.*
