@@ -24,6 +24,10 @@ print(db.execute("select * from stock").fetchall())
 
 A transaction makes a group of operations commit or abort as one unit, so the application can retry safely instead of handling partial failures.
 
+![What a transaction is](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-1-what-a-transaction-is.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 1.*
+
 ## Atomicity and consistency
 
 ACID names four guarantees, but they are loosely defined and vary between databases. Atomicity means abortability: if a transaction cannot finish, all of its writes are discarded, so the database never keeps half of it. It is not about concurrency (that is isolation). Atomicity is what makes retrying safe: without it, an error after the third of five writes would leave you guessing which writes landed.
@@ -46,6 +50,10 @@ print(db.execute("select sum(cents) from ledger").fetchone())   # invariant: ent
 
 Atomicity means a failed transaction leaves no trace, and ACID consistency means application invariants, which the application defines and the database helps preserve.
 
+![Atomicity and consistency](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-2-atomicity-and-consistency.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 2.*
+
 ## Isolation and durability
 
 Isolation means concurrent transactions do not interfere with each other. The textbook ideal is serializability: the result is the same as if the transactions had run one at a time in some order. In practice, most databases default to weaker levels for performance. Postgres and SQL Server default to read committed, MySQL InnoDB to repeatable read, and Oracle's "serializable" is actually snapshot isolation. Only a few systems, such as CockroachDB, FoundationDB and SQLite, default to serializable. Weak isolation allows anomalies that cause real bugs, and the next cards go through them one by one.
@@ -62,6 +70,10 @@ SHOW synchronous_commit;
 ```
 
 Isolation keeps concurrent transactions from interfering, with most defaults weaker than serializable, and durability means committed data survives crashes within stated limits.
+
+![Isolation and durability](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-3-isolation-and-durability.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 3.*
 
 ## Single-object and multi-object operations
 
@@ -88,6 +100,10 @@ print(with_retries())
 
 Single-object writes are atomic almost everywhere, but keeping several objects in step needs multi-object transactions and a careful retry policy for aborts.
 
+![Single-object and multi-object operations](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-4-single-object-and-multi-object-operations.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 4.*
+
 ## Read committed
 
 Read committed is the most basic useful isolation level and the default in Postgres, SQL Server and Oracle. It makes two guarantees. No dirty reads: a transaction sees only committed data, so it never acts on writes that might be rolled back, and it never sees a transaction's changes half-done. No dirty writes: a transaction cannot overwrite data that another uncommitted transaction has written; it waits until the other commits or aborts. Without the second rule, two concurrent multi-row updates could interleave, leaving rows that mix both transactions' values.
@@ -109,6 +125,10 @@ print("after commit T2 sees", read("T2", "balance"))
 ```
 
 Read committed prevents dirty reads and dirty writes using row locks and old versions, but each statement can still see a different committed state.
+
+![Read committed](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-5-read-committed.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 5.*
 
 ## Snapshot isolation and MVCC
 
@@ -132,6 +152,10 @@ print(visible(snapshot_upto=9, active_at_start={7}))          # tx 7 was still r
 
 Snapshot isolation gives each transaction a consistent view of the database as of its start, implemented with MVCC row versions so readers and writers never block each other.
 
+![Snapshot isolation and MVCC](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-6-snapshot-isolation-and-mvcc.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 6.*
+
 ## Snapshot isolation: names and indexes
 
 Isolation level names are a mess. The SQL standard defines read uncommitted, read committed, repeatable read and serializable in terms of a few anomalies, and it was written before snapshot isolation was widely understood, so it fits poorly. Postgres implements snapshot isolation and calls it "repeatable read". MySQL InnoDB's "repeatable read" uses snapshots for plain reads but reads the latest committed data for locking reads and updates, so it behaves differently and does not prevent lost updates. Oracle calls snapshot isolation "serializable" even though it permits write skew. Never rely on the name: look up what the level prevents in your specific database. The Jepsen and Hermitage projects test this empirically.
@@ -146,6 +170,10 @@ serializable               SSI (true serializable)  2PL-style locking reads     
 ```
 
 Isolation level names differ between databases, so check what your database's level actually prevents, and remember that MVCC requires indexes to cope with many row versions.
+
+![Snapshot isolation: names and indexes](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-7-snapshot-isolation-names-and-indexes.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 7.*
 
 ## Preventing lost updates: atomic writes and explicit locks
 
@@ -172,6 +200,10 @@ print("atomic update:", db.execute("select qty from stock").fetchone()[0])
 
 Prevent lost updates by doing the read-modify-write in one atomic statement, or by locking the rows you read with `SELECT FOR UPDATE`.
 
+![Preventing lost updates: atomic writes and explicit locks](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-8-preventing-lost-updates-atomic-writes-and.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 8.*
+
 ## Automatic lost-update detection and compare-and-set
 
 Instead of locking, a database can let read-modify-write cycles run in parallel and abort a transaction if its write would overwrite a value that changed after it read it. Postgres repeatable read and SQL Server snapshot isolation do this: the second writer gets a serialization error ("could not serialize access due to concurrent update") and must retry. Oracle's serializable does it too. MySQL InnoDB's repeatable read does not, which surprises many teams. Automatic detection is attractive because application code does not need to remember any lock.
@@ -195,6 +227,10 @@ print(save("edit by A", 3)); print(save("edit by B", 3))       # both read versi
 
 Automatic detection aborts a transaction whose write would lose a concurrent update, and compare-and-set achieves the same with a version check in the write.
 
+![Automatic lost-update detection and compare-and-set](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-9-automatic-lost-update-detection-and-compare-and.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 9.*
+
 ## Write skew and phantoms
 
 Write skew is a generalization of lost updates. Two transactions read the same data, each decides something based on it, and each writes to different rows, so neither overwrites the other, yet together they break an invariant that each one checked. Example: a team's monthly expense budget is 10,000. Two approvals run concurrently; each sums approved expenses (8,000), sees room for its 1,500 claim, and inserts it. Both commit, and the total is 11,000. Snapshot isolation allows this, because the transactions wrote different rows.
@@ -214,6 +250,10 @@ print(sum(expenses), "> 10000:", sum(expenses) > 10_000)
 ```
 
 Write skew happens when concurrent transactions check the same condition and then write different rows, breaking an invariant; phantoms are new rows that change another transaction's check.
+
+![Write skew and phantoms](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-10-write-skew-and-phantoms.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 10.*
 
 ## Materializing conflicts
 
@@ -235,6 +275,10 @@ SELECT count(*) FROM bookings;
 ```
 
 Materializing conflicts creates lock rows so that phantom-based write skew becomes ordinary row contention, but a constraint or serializable isolation is usually cleaner.
+
+![Materializing conflicts](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-11-materializing-conflicts.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 11.*
 
 ## Actual serial execution
 
@@ -259,6 +303,10 @@ print(results, stock)
 ```
 
 Serial execution gets serializability by running short, in-memory, single-shard stored procedures one at a time on one thread.
+
+![Actual serial execution](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-12-actual-serial-execution.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 12.*
 
 ## Two-phase locking
 
@@ -285,6 +333,10 @@ print("deadlock, abort a victim:", has_cycle("T1"))
 
 Two-phase locking makes readers and writers block each other until commit and uses index-range locks against phantoms, giving serializability at the cost of contention and deadlocks.
 
+![Two-phase locking](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-13-two-phase-locking.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 13.*
+
 ## Serializable snapshot isolation
 
 Serializable snapshot isolation (SSI), published in 2008, gives full serializability with only a small cost over snapshot isolation. It is optimistic: transactions run on snapshots without blocking each other, and the database checks at commit time whether the result could differ from some serial order. If so, it aborts one transaction, which retries. Postgres's serializable level uses SSI (since 9.1), and FoundationDB and CockroachDB use related optimistic techniques.
@@ -303,6 +355,10 @@ print("commit T1; abort T2 and retry" if cycle else "both commit")
 ```
 
 Serializable snapshot isolation runs transactions on snapshots without blocking and aborts one when it detects that a transaction acted on a premise another transaction changed.
+
+![Serializable snapshot isolation](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-14-serializable-snapshot-isolation.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 14.*
 
 ## Two-phase commit
 
@@ -326,6 +382,10 @@ print(two_pc({"orders-db": True, "payments-db": True}, coordinator_crashes_after
 
 Two-phase commit makes a multi-node transaction atomic through irrevocable prepare votes and a logged decision, but participants block in doubt if the coordinator fails.
 
+![Two-phase commit](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-15-two-phase-commit.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 15.*
+
 ## XA transactions across different systems
 
 Heterogeneous distributed transactions span technologies from different vendors, such as a Postgres database and an ActiveMQ broker, so that consuming a message and writing its result commit atomically. X/Open XA is the standard C API for this. A transaction manager, typically a library inside the application process (Narayana, Atomikos, or historically a Java EE server through JTA), drives 2PC across XA-capable resources. Postgres supports it through `PREPARE TRANSACTION` and MySQL through `XA START`/`XA PREPARE`.
@@ -344,6 +404,10 @@ UNION ALL SELECT 'COMMIT PREPARED ''tx-42'';   -- or ROLLBACK PREPARED, decided 
 
 XA runs two-phase commit across systems from different vendors, but in-doubt transactions hold locks when the coordinator fails, so modern designs usually avoid it.
 
+![XA transactions across different systems](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-16-xa-transactions-across-different-systems.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 16.*
+
 ## Database-internal distributed transactions
 
 Distributed transactions inside one database system, where all participants run the same software, work much better than XA. The system can replicate the coordinator so its decision survives a crash, detect deadlocks across shards, cooperate with its own concurrency control, and avoid heuristic decisions. Spanner, CockroachDB, TiDB, YugabyteDB, FoundationDB and Vitess (in a more limited form) all provide transactions across shards this way, usually with 2PC whose coordinator and participants are each replicated by Paxos or Raft.
@@ -360,6 +424,10 @@ cost                    2 round trips + fsyncs        2PC + consensus per shard,
 ```
 
 Distributed transactions inside one database replicate the coordinator and integrate with concurrency control, so they work well, though cross-shard commits remain expensive.
+
+![Database-internal distributed transactions](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-17-database-internal-distributed-transactions.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 17.*
 
 ## Exactly-once message processing
 
@@ -387,6 +455,10 @@ print(db.execute("select n from totals").fetchone())
 
 Exactly-once processing is usually built from at-least-once delivery plus idempotent, deduplicated writes committed with the offset or message ID in one local transaction.
 
+![Exactly-once message processing](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-18-exactly-once-message-processing.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 18.*
+
 ## Summary: choosing isolation and transaction scope
 
 Transactions let applications pretend that failures and concurrency do not exist, within limits. Atomicity makes retries safe, isolation hides concurrency, and durability keeps committed data. Weak isolation levels allow specific anomalies: read committed prevents dirty reads and writes; snapshot isolation also prevents read skew; lost updates need atomic writes, locks or automatic detection; and write skew and phantoms need serializable isolation, a constraint, or materialized conflicts. Serializability comes in three implementations: serial execution, two-phase locking and serializable snapshot isolation.
@@ -403,3 +475,7 @@ phantom-based     possible         possible           prevented
 ```
 
 Name the anomaly a feature risks, choose the weakest isolation level or constraint that prevents it in your database, and keep transactions on one shard where possible.
+
+![Summary: choosing isolation and transaction scope](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions-19-summary-choosing-isolation-and-transaction-scope.png)
+
+*Source: [`diagrams/transactions.drawio`](/content/14_Designing_Data_Intensive_Applications/08_Transactions/diagrams/transactions.drawio), page 19.*
