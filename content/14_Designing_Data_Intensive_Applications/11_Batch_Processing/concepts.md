@@ -16,6 +16,10 @@ printf 'ok\nE42\nok\nE17\nE42\nE42\n' | grep '^E' | sort | uniq -c | sort -rn | 
 
 Batch jobs read immutable input and write fresh output, so they can be rerun after a bug, following the Unix idea of small composable programs.
 
+![Batch processing and the Unix philosophy](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-1-batch-processing-and-the-unix-philosophy.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 1.*
+
 ## Log analysis: a pipeline versus a custom program
 
 Suppose a payment gateway writes one JSON line per request with fields such as `ts`, `merchant` and `status`, and you want the five merchants with the most failed requests yesterday. A Unix pipeline can do it in one line: extract the fields with `jq`, keep failures with `grep`, count with `sort | uniq -c`, rank with `sort -rn | head`. It runs over gigabytes in seconds to minutes, and you can build it up interactively, one stage at a time, inspecting the intermediate output.
@@ -39,6 +43,10 @@ print(failures.most_common(2))
 
 A Unix pipeline and a short program can both analyze large logs on one machine; pipelines suit exploration, programs suit logic that grows and must be maintained.
 
+![Log analysis: a pipeline versus a custom program](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-2-log-analysis-a-pipeline-versus-a-custom-program.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 2.*
+
 ## Sorting versus in-memory aggregation
 
 When you aggregate by key (count failures per merchant, sum bytes per customer), there are two strategies. In-memory aggregation keeps a hash table from key to running total. It is fast when the number of distinct keys fits in RAM: a million merchants at about 100 bytes per entry is 100 MB, easily fine. If the distinct keys do not fit, say billions of distinct session IDs, the hash table spills or crashes.
@@ -55,6 +63,10 @@ print([(k, sum(1 for _ in g)) for k, g in itertools.groupby(merged)])   # consta
 ```
 
 Hash aggregation is fastest when distinct keys fit in memory, while sorting with spills to disk scales to any size and makes each key's records adjacent.
+
+![Sorting versus in-memory aggregation](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-3-sorting-versus-in-memory-aggregation.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 3.*
 
 ## Distributed filesystems
 
@@ -73,6 +85,10 @@ print(f"{blocks} blocks, {blocks * replication} block replicas, "
 ```
 
 A distributed filesystem such as HDFS stores large write-once files as replicated blocks across machines, with a metadata server and computation moved to the data.
+
+![Distributed filesystems](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-4-distributed-filesystems.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 4.*
 
 ## Object stores
 
@@ -93,6 +109,10 @@ for n, size_mb in ((small, 1), (large, 1024)):
 
 Object stores provide cheap, durable, shared storage separate from compute, but per-request latency and missing renames favor large files and table-format metadata.
 
+![Object stores](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-5-object-stores.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 5.*
+
 ## Distributed job orchestration
 
 Running batch jobs on a cluster needs an orchestrator that decides where each task runs and keeps the pipeline going. Resource allocation is the first part: a scheduler such as Hadoop YARN, Kubernetes (with Spark on K8s or batch schedulers like Volcano and Kueue), or a cloud service assigns CPU, memory and GPUs to tasks, enforces queues and quotas between teams, and can preempt low-priority work. Multitenant clusters raise fairness questions, and dominant resource fairness is a common policy.
@@ -109,6 +129,10 @@ print(order)
 ```
 
 Orchestration allocates cluster resources, runs DAGs of dependent jobs on schedules, and handles frequent task failures by retrying deterministic, idempotent tasks.
+
+![Distributed job orchestration](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-6-distributed-job-orchestration.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 6.*
 
 ## MapReduce
 
@@ -133,6 +157,10 @@ print(sorted(reducer(k, vs) for k, vs in groups.items()))
 
 MapReduce runs a mapper per record, groups the emitted pairs by key across the cluster, and runs a reducer per key, which scales well but materializes every stage to disk.
 
+![MapReduce](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-7-mapreduce.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 7.*
+
 ## Dataflow engines
 
 Dataflow engines such as Apache Spark, Apache Flink (in batch mode), Apache Tez, Google Cloud Dataflow (Apache Beam) and modern query engines like Trino and DuckDB treat a whole pipeline as one job: a directed acyclic graph of operators such as map, filter, join, group and sort. Operators are not limited to map and reduce, and data flows between them in memory or over the network without being written to replicated storage after every step. Sorting happens only where an operator actually needs it.
@@ -150,6 +178,10 @@ print(" -> ".join(recompute("by_region")))
 ```
 
 Dataflow engines run a whole pipeline as an optimized operator graph that streams intermediate data between stages and recovers lost partitions by recomputing them from lineage.
+
+![Dataflow engines](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-8-dataflow-engines.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 8.*
 
 ## Shuffling data
 
@@ -170,6 +202,10 @@ print(sorted(load.values(), reverse=True), "<- one reducer does most of the work
 
 A shuffle deterministically repartitions records by key across the cluster, and it is usually the costliest step, so combiners, broadcasts and skew handling aim to shrink it.
 
+![Shuffling data](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-9-shuffling-data.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 9.*
+
 ## Joins and grouping
 
 Batch joins combine large datasets, for example enriching ten billion click events with user attributes. Unlike OLTP joins that probe an index per row, batch joins scan both inputs fully. A sort-merge join shuffles both datasets by the join key so that matching records arrive at the same task, sorted; the task then merges the two sorted streams. A secondary sort can make, say, the user's profile record arrive before that user's events, so the task needs to hold only one profile in memory at a time. Grouping (`GROUP BY`) works the same way: shuffle by key, then aggregate each group.
@@ -186,6 +222,10 @@ print(enriched)
 ```
 
 Batch engines join by shuffling both sides by key (sort-merge), broadcasting a small side (hash join) or reusing matching partitioning, with extra handling for skewed keys.
+
+![Joins and grouping](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-10-joins-and-grouping.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 10.*
 
 ## Query languages and DataFrames
 
@@ -208,6 +248,10 @@ print(sql, sorted((c, sum(v) / len(v)) for c, v in by.items()) == sql)
 ```
 
 Declarative SQL and DataFrame APIs replaced hand-written MapReduce, letting an optimizer prune, push down and choose join strategies, while opaque UDFs limit what it can do.
+
+![Query languages and DataFrames](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-11-query-languages-and-dataframes.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 11.*
 
 ## ETL and analytics
 
@@ -232,6 +276,10 @@ print(wh.execute("select * from daily_revenue order by merchant").fetchall())
 
 ETL pipelines extract, clean and load data partition by partition with idempotent overwrites and quality tests, feeding analytics models in the warehouse.
 
+![ETL and analytics](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-12-etl-and-analytics.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 12.*
+
 ## Machine learning pipelines
 
 Machine learning relies heavily on batch processing. Feature engineering turns raw events into model inputs, for example a user's purchase count over 30 days, computed over the whole history with Spark, SQL or DataFrame code. Training data is assembled by joining features with labels as of the right time, called point-in-time correctness, so the model never trains on information from the future. Training itself is a batch job on GPU clusters, and batch inference scores millions of records at once, for example nightly churn scores for every customer.
@@ -252,6 +300,10 @@ print([(u, as_of(u, d), y) for u, d, y in labels])
 ```
 
 ML pipelines use batch jobs for features, point-in-time-correct training sets, training and bulk inference, with feature stores to keep training and serving consistent.
+
+![Machine learning pipelines](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-13-machine-learning-pipelines.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 13.*
 
 ## Serving derived data
 
@@ -275,6 +327,10 @@ print(db.execute("select * from recs order by user").fetchall())
 
 Serve batch output by building a complete new dataset offline and switching readers to it atomically, keeping the previous version for rollback.
 
+![Serving derived data](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-14-serving-derived-data.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 14.*
+
 ## Summary: designing batch pipelines
 
 Batch processing reads a bounded, immutable input and writes a new output, which makes jobs easy to rerun and debug. Start on one machine (Unix tools, Python, DuckDB) and move to a cluster when data demands it. Distributed batch rests on shared storage (HDFS, and now object stores with table formats), an orchestrator that allocates resources, runs DAGs and retries failed tasks, and an engine. MapReduce introduced map, shuffle and reduce; dataflow engines such as Spark and Flink run whole operator graphs with in-memory intermediates and recover by lineage.
@@ -290,3 +346,7 @@ output        build new version offline, validate, swap atomically
 ```
 
 Design batch pipelines as DAGs of deterministic, idempotent jobs over immutable partitions, minimize shuffles, and publish results with an atomic switch.
+
+![Summary: designing batch pipelines](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch-15-summary-designing-batch-pipelines.png)
+
+*Source: [`diagrams/batch.drawio`](/content/14_Designing_Data_Intensive_Applications/11_Batch_Processing/diagrams/batch.drawio), page 15.*
