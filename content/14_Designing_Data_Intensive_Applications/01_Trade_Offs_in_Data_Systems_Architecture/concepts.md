@@ -14,6 +14,10 @@ request ─► app ─► cache (Redis)   hit? return
 
 A data system is a set of specialized stores glued by application code and data pipelines, and every choice among them is a trade-off.
 
+![Data-intensive versus compute-intensive](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-1-data-intensive-versus-compute-intensive.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 1.*
+
 ## Operational versus analytical systems
 
 Operational systems (OLTP, online transaction processing) serve the product: look up one user, insert one order, update one balance. Queries touch a few rows found by key, run in milliseconds and come from the application, many thousands per second. Analytical systems (OLAP) serve people asking questions of history: revenue by region per month, churn by signup cohort. Queries scan millions of rows, read only a few columns, aggregate them, and arrive a few at a time from analysts or dashboards.
@@ -35,6 +39,10 @@ print(db.execute("select region, sum(cents) from orders group by region order by
 
 OLTP is many small keyed reads and writes from an application; OLAP is few large scans and aggregations by analysts, and they need different storage.
 
+![Operational versus analytical systems](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-2-operational-versus-analytical-systems.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 2.*
+
 ## Data warehouses, data lakes and lakehouses
 
 A data warehouse is a separate database built for analytics. Data is extracted from operational systems, cleaned and reshaped into an analysis-friendly schema, then loaded; this pipeline is ETL (or ELT when the transformation runs inside the warehouse with SQL, as with dbt on Snowflake or BigQuery). The warehouse can be read-mostly, columnar and heavily compressed because nobody updates single rows there.
@@ -48,6 +56,10 @@ SaaS API ─┘   (land as-is)       └─► Iceberg tables over Parquet (lake
 ```
 
 Warehouses enforce a schema when data is loaded, lakes when it is read, and lakehouses add table semantics on top of files in object storage.
+
+![Data warehouses, data lakes and lakehouses](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-3-data-warehouses-data-lakes-and-lakehouses.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 3.*
 
 ## Systems of record and derived data
 
@@ -69,6 +81,10 @@ print(rebuild_totals(orders))
 
 The system of record is authoritative and written first; derived data is a disposable, rebuildable copy shaped for a particular read pattern.
 
+![Systems of record and derived data](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-4-systems-of-record-and-derived-data.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 4.*
+
 ## Cloud services versus self-hosting
 
 Self-hosting means you run the software on machines you operate, on premises or on rented VMs. A managed cloud service (Amazon RDS, Aurora, DynamoDB, BigQuery, Confluent Cloud) means the provider runs it and you buy an API. The decision resembles build versus buy. Managed services remove patching, backups, failover drills and capacity planning, scale quickly and turn capital spending into a monthly bill. Their costs: you cannot inspect or tune internals when something misbehaves, features and versions arrive when the vendor decides, pricing at steady high load can exceed owning hardware, and migrating away is expensive.
@@ -86,6 +102,10 @@ lock-in             high                   low
 
 Choose managed services unless scale, control, compliance or a missing feature justifies owning the operations yourself.
 
+![Cloud services versus self-hosting](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-5-cloud-services-versus-self-hosting.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 5.*
+
 ## Cloud-native architecture: separating storage and compute
 
 A cloud-native data system is designed around cloud primitives instead of local disks. The key move is separating storage from compute: durable data lives in object storage (S3, GCS) or a replicated storage service, and stateless compute nodes cache and process it. Snowflake keeps table data as files in object storage and spins up independent "virtual warehouses" to query them. Aurora sends its write-ahead log to a storage layer that keeps six copies across three availability zones, so a compute instance can be replaced without copying data. Kafka's tiered storage moves old log segments to object storage.
@@ -99,6 +119,10 @@ cloud-native:  [compute] [compute] [compute]  ─► shared object storage (S3)
 ```
 
 Cloud-native systems keep durable state in shared storage and treat compute as disposable, trading per-request latency for elasticity and fast recovery.
+
+![Cloud-native architecture: separating storage and compute](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-6-cloud-native-architecture-separating-storage.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 6.*
 
 ## Operations in the cloud era
 
@@ -121,6 +145,10 @@ grep -c "=" db.tf   # 4 settings under review
 
 Managed services remove hardware toil but leave you responsible for configuration, cost, observability and recovery testing.
 
+![Operations in the cloud era](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-7-operations-in-the-cloud-era.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 7.*
+
 ## Distributed versus single-node systems
 
 A single-node system runs on one machine; a distributed system spreads work across machines that talk over a network. Reasons to distribute: fault tolerance (keep serving when one machine dies), scalability (more data or traffic than one machine handles), latency (put replicas near users on other continents), elasticity (add capacity for peak hours), and legal requirements to keep data in a region. Some architectures are distributed simply because they combine services: an app, a database and a cache on three hosts already form a distributed system.
@@ -138,6 +166,10 @@ print(f"{writes_per_sec:.0f} writes/s, {storage_per_year_gb:.0f} GB/year")
 ```
 
 Distribute for fault tolerance, scale, latency or law, but only after numbers show that a single well-provisioned node is not enough.
+
+![Distributed versus single-node systems](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-8-distributed-versus-single-node-systems.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 8.*
 
 ## Problems with distributed systems
 
@@ -163,6 +195,10 @@ for _ in range(3):
 
 In a distributed system any call may fail partially or ambiguously, so designs need timeouts, idempotent retries and a stated consistency model.
 
+![Problems with distributed systems](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-9-problems-with-distributed-systems.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 9.*
+
 ## Microservices and serverless
 
 Microservices split an application into independently deployable services, each owning its data and exposing an API. The main benefit is organizational: teams ship on their own schedule and choose their own stores. The cost is that a former in-process function call becomes a network call, and a former single-database transaction becomes a cross-service workflow (a [saga](#09_System_Design_Interview/12_Microservices_and_System_Decomposition/concepts/saga-pattern) or event-driven choreography). Each service must handle retries, version its API, and avoid reaching into another service's database.
@@ -176,6 +212,10 @@ microservices: checkout ─HTTP─► inventory ─event─► payments
 ```
 
 Microservices and serverless trade simpler deployment and scaling of code for network calls, distributed workflows and harder data consistency.
+
+![Microservices and serverless](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-10-microservices-and-serverless.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 10.*
 
 ## Cloud computing versus supercomputing
 
@@ -191,6 +231,10 @@ network          InfiniBand/RDMA, uniform       Ethernet/IP, multi-tenant
 ```
 
 HPC handles failure by restarting from checkpoints; online cloud systems must tolerate failure while staying available.
+
+![Cloud computing versus supercomputing](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-11-cloud-computing-versus-supercomputing.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 11.*
 
 ## Data systems, law and society
 
@@ -213,6 +257,10 @@ print("user42" in keys, len(blob))
 
 Privacy law requires deletion, minimization and purpose limits, so designs need lineage, retention policies and techniques like crypto-shredding from the start.
 
+![Data systems, law and society](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-12-data-systems-law-and-society.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 12.*
+
 ## Summary: choosing an architecture
 
 Every topic in this chapter is a trade-off with no universal winner. Before naming any product, classify the workload: operational or analytical, latency-sensitive or throughput-bound, how much data, how fast it grows. Identify the system of record for each entity and list the derived views that serve other read patterns. Decide what to buy as a managed service and what to run yourself, based on team skills and cost at your scale. Stay on a single node until estimates show you cannot, and when you distribute, name the failure modes you are accepting.
@@ -228,3 +276,7 @@ This framing is what interviewers look for at senior level: requirements first, 
 ```
 
 Classify the workload, name the source of truth, then choose managed versus self-hosted and single-node versus distributed with numbers and explicit trade-offs.
+
+![Summary: choosing an architecture](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs-13-summary-choosing-an-architecture.png)
+
+*Source: [`diagrams/trade-offs.drawio`](/content/14_Designing_Data_Intensive_Applications/01_Trade_Offs_in_Data_Systems_Architecture/diagrams/trade-offs.drawio), page 13.*

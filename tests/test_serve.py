@@ -170,7 +170,8 @@ def test_ddia_course_exposes_chapters_in_book_order_with_hyphenated_title() -> N
         drills = (root / topic_dir / "drills.md").read_text(encoding="utf-8")
         assert 10 <= len(concept_titles(concepts)) <= 19, topic_dir
         assert 6 <= drills.count("\n## ") <= 9, topic_dir
-        assert "](/content/" not in concepts + drills, f"{topic_dir}: this course has no diagrams yet"
+        for image in re.findall(r"!\[[^\]]*\]\(/content/([^)]+\.png)\)", concepts):
+            assert (root.parent / image).is_file(), image
 
     other_titles = {tech["dir"]: tech["title"] for tech in index["technologies"] if tech["dir"] != DDIA_DIR}
     assert other_titles["09_System_Design_Interview"] == "System Design Interview"
