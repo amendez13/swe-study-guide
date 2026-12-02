@@ -16,6 +16,10 @@ vague               measurable
 
 Nonfunctional requirements describe how well a system works, and they must be stated as numbers before they can guide design.
 
+![Functional versus nonfunctional requirements](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-1-functional-versus-nonfunctional-requirements.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 1.*
+
 ## Modeling a social feed: users, posts and follows
 
 A home timeline (the feed of recent posts from accounts you follow) is the standard example for reasoning about load, because reads vastly outnumber writes and one write can affect millions of readers. The simplest model is three relational tables: `users`, `posts(author_id, created_at, body)` and `follows(follower_id, followee_id)`. A timeline is then a join: find everyone I follow, fetch their recent posts, sort by time, take the top 50.
@@ -40,6 +44,10 @@ print(db.execute(q, (1,)).fetchall())
 ```
 
 Computing a timeline with a join at read time is simple and fresh, but its cost scales with followees times readers.
+
+![Modeling a social feed: users, posts and follows](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-2-modeling-a-social-feed-users-posts-and-follows.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 2.*
 
 ## Materializing timelines: fan-out on write versus read
 
@@ -67,6 +75,10 @@ print(post("alice_dev", 101)); print(post("megastar", 102)); print(list(timeline
 
 Fan-out on write makes reads cheap by precomputing timelines, and a hybrid that pulls celebrity posts at read time keeps writes bounded.
 
+![Materializing timelines: fan-out on write versus read](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-3-materializing-timelines-fan-out-on-write-versus.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 3.*
+
 ## Latency and response time
 
 Response time is what the client sees: the total time from sending a request until the response arrives. It includes network delay in both directions, waiting in queues (load balancer, thread pool, connection pool), and service time, the time the server actually spends working. Latency is the time a request spends waiting to be handled, though people often use "latency" loosely for the whole response time. Being precise matters when debugging: a request whose service time is 5 ms but whose response time is 800 ms is stuck in a queue, not slow code.
@@ -87,6 +99,10 @@ for util in (0.5, 0.7, 0.9, 0.99):
 
 Response time is network plus queueing plus service time, and queueing delay explodes as utilization nears 100%.
 
+![Latency and response time](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-4-latency-and-response-time.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 4.*
+
 ## Average, median and percentiles
 
 Response times form a distribution, not a single number, so describe them with percentiles. The median (p50) is the value half of requests beat; p95, p99 and p999 are the thresholds that 95%, 99% and 99.9% of requests beat. The mean is a poor summary because a few very slow requests pull it up while hiding how many users are affected. It also does not tell you what a typical user experiences.
@@ -106,6 +122,10 @@ print("mean", statistics.mean(ms), "p50", pct(ms, 50), "p95", pct(ms, 95), "max"
 
 Report response times as percentiles, because the mean hides the slow tail that real users feel.
 
+![Average, median and percentiles](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-5-average-median-and-percentiles.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 5.*
+
 ## Using response time metrics: SLOs and tail amplification
 
 A service level indicator (SLI) is a measured value such as p99 latency or the fraction of successful requests. A service level objective (SLO) is the target for it, for example "99.9% of requests under 300 ms over 30 days". A service level agreement (SLA) is a contract with penalties if the objective is missed. SLOs give an error budget: if you are inside the target you can ship risky changes, and if you have burned the budget you slow down.
@@ -123,6 +143,10 @@ for n in (1, 10, 100):
 
 Set SLOs on percentile SLIs, merge histograms rather than averaging percentiles, and expect fan-out to amplify tail latency.
 
+![Using response time metrics: SLOs and tail amplification](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-6-using-response-time-metrics-slos-and-tail.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 6.*
+
 ## Reliability, faults and failures
 
 A reliable system keeps doing what users expect even when things go wrong. Engineers separate a fault, where one component deviates from its spec (a disk dies, a process crashes, a network link drops packets), from a failure, where the system as a whole stops providing the service users need. Fault tolerance means designing so that faults do not become failures. A single point of failure is any component whose fault alone causes a failure.
@@ -137,6 +161,10 @@ whole region     no (accepted)      —                restore backup   1 h / 4 
 ```
 
 Fault tolerance means stopping component faults from becoming user-visible failures, by deciding which faults to tolerate and testing that the recovery works.
+
+![Reliability, faults and failures](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-7-reliability-faults-and-failures.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 7.*
 
 ## Hardware and software faults
 
@@ -155,6 +183,10 @@ print(f"{per_week:.1f} disk failures/week; P(lose 2 of 3 replicas in a year) = {
 
 Hardware faults are common and independent, so replicate; software faults are correlated, so limit blast radius with staged rollouts and isolation.
 
+![Hardware and software faults](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-8-hardware-and-software-faults.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 8.*
+
 ## Humans and reliability
 
 Studies of large internet services repeatedly find that operator actions, especially configuration changes, cause a large share of outages. The response is not to blame individuals but to design systems where mistakes are hard to make and cheap to undo. Good interfaces make the safe action the easy one; admin APIs validate input; dangerous operations need confirmation or a second reviewer.
@@ -169,6 +201,10 @@ kubectl argo rollouts abort orders           # one command back to the previous 
 ```
 
 Humans cause many outages, so design for mistakes with canaries, fast rollback, validation and blameless postmortems.
+
+![Humans and reliability](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-9-humans-and-reliability.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 9.*
 
 ## Understanding load
 
@@ -187,6 +223,10 @@ print(f"avg reads {avg_read_qps:.0f}/s, peak {avg_read_qps * peak_factor:.0f}/s,
 
 Describe load with a few workload-specific parameters, including peaks, before claiming anything about scalability.
 
+![Understanding load](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-10-understanding-load.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 10.*
+
 ## Shared-memory, shared-disk and shared-nothing architectures
 
 There are three ways to add hardware. Shared-memory (vertical scaling, scale-up) means buying a bigger machine with more CPUs, RAM and disks that all share one memory space. It is simple, because the database sees one machine, but cost grows faster than linearly and one machine is still one fault domain. Shared-disk means several machines with their own CPUs and RAM using one storage array over a fast network, as in Oracle RAC or cloud designs such as Aurora where compute nodes share a distributed storage layer. Coordinating locks and caches between nodes limits how far it scales.
@@ -200,6 +240,10 @@ shared-nothing  [CPU+RAM+disk] x N  ── network ──      linear scale, dis
 ```
 
 Scale up while you can, share storage when you need independent compute, and go shared-nothing when data or availability needs exceed one machine.
+
+![Shared-memory, shared-disk and shared-nothing architectures](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-11-shared-memory-shared-disk-and-shared-nothing.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 11.*
 
 ## Principles for scalability
 
@@ -215,6 +259,10 @@ growth        typical next step
 ```
 
 Scale the bottleneck your load parameters reveal, keep components independent and stateless, and revisit the design at each order of magnitude.
+
+![Principles for scalability](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-12-principles-for-scalability.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 12.*
 
 ## Operability: making life easy for operations
 
@@ -232,6 +280,10 @@ SELECT count(*) > 0 AS has_backends FROM pg_stat_activity WHERE backend_type = '
 ```
 
 Operable systems are visible, predictable and safe to change, which keeps the long tail of running costs low.
+
+![Operability: making life easy for operations](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-13-operability-making-life-easy-for-operations.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 13.*
 
 ## Simplicity: managing complexity
 
@@ -253,6 +305,10 @@ print(s.get("user:1"), s.get("user:2", "missing"))
 
 Fight accidental complexity with good abstractions that hide implementation detail without leaking it at critical moments.
 
+![Simplicity: managing complexity](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-14-simplicity-managing-complexity.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 14.*
+
 ## Evolvability: making change easy
 
 Requirements never stop changing: new features, new regulations, new scale, deprecated platforms. Evolvability, also called extensibility or modifiability, is how cheaply a data system can absorb such changes. It depends heavily on simplicity, because small and loosely coupled components with clear interfaces are easier to change than a big tangle.
@@ -273,6 +329,10 @@ print(db.execute("select name, display_name from users").fetchall())   # 3. swit
 
 Make change cheap with loose coupling and reversible, expand-then-contract migrations, because data and old code versions outlive any single release.
 
+![Evolvability: making change easy](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-15-evolvability-making-change-easy.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 15.*
+
 ## Summary: from adjectives to numbers
 
 Nonfunctional requirements turn into design decisions only after they become numbers. Performance becomes percentile response times under a stated throughput. Reliability becomes a list of tolerated faults with detection and recovery for each, plus RPO and RTO. Scalability becomes load parameters and how the system behaves as each grows. Maintainability becomes operability, simplicity and evolvability: can you see it, understand it and change it safely?
@@ -287,3 +347,7 @@ maintainability metrics/logs/traces, simple data flow, expand-contract migration
 ```
 
 Write each requirement as a measurable target, and justify every design choice by which target it serves and what it costs elsewhere.
+
+![Summary: from adjectives to numbers](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements-16-summary-from-adjectives-to-numbers.png)
+
+*Source: [`diagrams/nonfunctional-requirements.drawio`](/content/14_Designing_Data_Intensive_Applications/02_Defining_Nonfunctional_Requirements/diagrams/nonfunctional-requirements.drawio), page 16.*
