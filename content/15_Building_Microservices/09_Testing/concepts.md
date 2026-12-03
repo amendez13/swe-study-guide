@@ -18,6 +18,10 @@ the team  unit tests         |  performance tests
 
 Classify tests by whether they guide development or critique the product, and by whether they face the business or the technology, so no kind of risk is ignored.
 
+![Types of tests](/content/15_Building_Microservices/09_Testing/diagrams/testing-1-types-of-tests.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 1.*
+
 ## Test scope and the test pyramid
 
 Test scope is how much of the system one test exercises. Unit tests cover a function or class, with no network or database. Service tests cover one service through its API, with its collaborators replaced by stubs. End-to-end tests drive the whole system, often through the user interface. Mike Cohn's test pyramid suggests many unit tests, fewer service tests and very few end-to-end tests.
@@ -37,6 +41,10 @@ for name, (count, seconds, flake_rate) in layers.items():
 ```
 
 Many fast, narrow tests and few slow, broad ones give quick, precise feedback while still checking that the pieces fit together.
+
+![Test scope and the test pyramid](/content/15_Building_Microservices/09_Testing/diagrams/testing-2-test-scope-and-the-test-pyramid.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 2.*
 
 ## Unit tests
 
@@ -64,6 +72,10 @@ print(result.testsRun, "tests, ok:", result.wasSuccessful())
 ```
 
 Unit tests check domain logic in isolation in milliseconds, giving precise feedback, but cannot show that services work together.
+
+![Unit tests](/content/15_Building_Microservices/09_Testing/diagrams/testing-3-unit-tests.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 3.*
 
 ## Service tests
 
@@ -94,6 +106,10 @@ server.shutdown()
 
 Service tests drive one service through its real interface with stubbed collaborators, catching integration bugs while keeping failures local and pipelines independent.
 
+![Service tests](/content/15_Building_Microservices/09_Testing/diagrams/testing-4-service-tests.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 4.*
+
 ## Mocking or stubbing
 
 Stubs and mocks both replace a real dependency in a test, but they check different things. A stub returns canned answers: "when asked for customer 7, return this JSON". The test then checks the service's own outputs. A mock also records how it was called and the test verifies the interaction: "the email service must be called exactly once with this address". Both are test doubles, a term from Gerard Meszaros.
@@ -117,6 +133,10 @@ print("send calls:", client.send.call_count)
 ```
 
 Stubs return canned answers so tests check outcomes, while mocks verify interactions, which is useful only when the interaction is what matters.
+
+![Mocking or stubbing](/content/15_Building_Microservices/09_Testing/diagrams/testing-5-mocking-or-stubbing.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 5.*
 
 ## Smarter stub services
 
@@ -145,6 +165,10 @@ except OSError as e:
 
 Network-level stub services such as WireMock let service tests control responses, latency and faults, but they must be kept in line with the real provider.
 
+![Smarter stub services](/content/15_Building_Microservices/09_Testing/diagrams/testing-6-smarter-stub-services.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 6.*
+
 ## Flaky and brittle end-to-end tests
 
 End-to-end tests deploy many services together and drive real user journeys. They give the most confidence that the system works as a whole, and they are the hardest tests to keep healthy. A flaky test sometimes passes and sometimes fails for the same code, because of timing, shared test data, network hiccups, asynchronous processing that has not finished, or a dependency that was being redeployed. A brittle test breaks because of unrelated changes, such as a renamed button or a slow service.
@@ -162,6 +186,10 @@ for tests in (10, 50, 100):
 ```
 
 End-to-end tests are prone to flakiness that compounds across a suite, so flaky tests must be quarantined, fixed or removed quickly.
+
+![Flaky and brittle end-to-end tests](/content/15_Building_Microservices/09_Testing/diagrams/testing-7-flaky-and-brittle-end-to-end-tests.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 7.*
 
 ## Who writes end-to-end tests and how long they run
 
@@ -181,6 +209,10 @@ print("runtime:", sum(m for _, m in journeys.values()), "min ->", sum(m for _, m
 ```
 
 Give each end-to-end journey an owner and keep the whole suite within a strict time budget, or it becomes slow and nobody's responsibility.
+
+![Who writes end-to-end tests and how long they run](/content/15_Building_Microservices/09_Testing/diagrams/testing-8-who-writes-end-to-end-tests-and-how-long-they.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 8.*
 
 ## The great pile-up and the metaversion
 
@@ -202,6 +234,10 @@ print("changes per release batch:", len(batch))
 
 Slow shared test gates batch many changes into risky releases and push teams toward a system-wide version, which erodes independent deployability.
 
+![The great pile-up and the metaversion](/content/15_Building_Microservices/09_Testing/diagrams/testing-9-the-great-pile-up-and-the-metaversion.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 9.*
+
 ## Lack of independent testability
 
 If a service can only be tested together with others, it cannot be deployed independently with confidence. That is the deeper cost of relying on end-to-end tests: they require a shared environment where every service runs at a matching version, so environments become a scarce resource that teams queue for, and "it works in staging" depends on what everyone else deployed that day.
@@ -219,6 +255,10 @@ for svc, gates in pipelines.items():
 ```
 
 A service that can only be tested alongside others cannot be deployed independently, so each service needs a pipeline that verifies it on its own.
+
+![Lack of independent testability](/content/15_Building_Microservices/09_Testing/diagrams/testing-10-lack-of-independent-testability.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 10.*
 
 ## Contract tests and consumer-driven contracts
 
@@ -243,6 +283,10 @@ for consumer, c in contracts.items():
 
 Consumer-driven contracts let each consumer state what it relies on and run those checks in the provider's pipeline, replacing most end-to-end tests.
 
+![Contract tests and consumer-driven contracts](/content/15_Building_Microservices/09_Testing/diagrams/testing-11-contract-tests-and-consumer-driven-contracts.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 11.*
+
 ## Pact, other options and the final word on end-to-end tests
 
 Pact is the best-known CDC tool. A consumer test runs against a Pact mock server and records the interactions into a pact file (JSON). The file is published to a Pact Broker (or the hosted PactFlow), and the provider's pipeline replays each interaction against the real provider and verifies the responses. The `can-i-deploy` command asks the broker whether a given version has been verified against the versions running in an environment. Pact supports many languages, and message (event) contracts as well as HTTP. Spring Cloud Contract is a provider-driven alternative popular in the Spring ecosystem, and schema-level checks (`buf breaking`, oasdiff) complement both.
@@ -256,6 +300,10 @@ pact-broker can-i-deploy --pacticipant billing --version "$GIT_SHA" --to-environ
 ```
 
 Pact records consumer expectations, verifies them in the provider's pipeline and answers "can I deploy?", which lets a few end-to-end tests suffice.
+
+![Pact, other options and the final word on end-to-end tests](/content/15_Building_Microservices/09_Testing/diagrams/testing-12-pact-other-options-and-the-final-word-on-end-to.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 12.*
 
 ## Developer experience
 
@@ -282,6 +330,10 @@ services:
 
 Many services make local development slow, so give developers stubs, small compose setups or remote-cluster tooling and measure the edit-to-running loop.
 
+![Developer experience](/content/15_Building_Microservices/09_Testing/diagrams/testing-13-developer-experience.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 13.*
+
 ## Testing in production
 
 No pre-production environment matches production exactly: data, traffic patterns, scale and configuration all differ. So some testing has to happen in production. Types include smoke tests run right after a deployment, synthetic transactions that continuously perform fake user journeys (a test account places a test order every minute), canary releases, A/B tests, parallel runs, chaos experiments and real user monitoring.
@@ -299,6 +351,10 @@ print(revenue, to_ship)
 ```
 
 Test in production with smoke tests, synthetic transactions and canaries, and make it safe by marking test traffic and limiting blast radius.
+
+![Testing in production](/content/15_Building_Microservices/09_Testing/diagrams/testing-14-testing-in-production.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 14.*
 
 ## Mean time to repair over mean time between failures
 
@@ -319,6 +375,10 @@ print("more frequent, fast rollback:", downtime_minutes_per_month(2, 6), "min/mo
 
 Optimizing how fast you detect and repair failures often reduces total impact more than adding test gates that only make failures rarer.
 
+![Mean time to repair over mean time between failures](/content/15_Building_Microservices/09_Testing/diagrams/testing-15-mean-time-to-repair-over-mean-time-between.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 15.*
+
 ## Cross-functional testing: performance and robustness
 
 Cross-functional requirements, sometimes called nonfunctional requirements, cover properties such as latency, throughput, availability, security and accessibility. They need their own tests. Performance tests are critical in microservices because a request now crosses several network hops: load-test the service with tools such as k6, Gatling, Locust or JMeter, and measure percentiles (p95, p99), not averages. Run them regularly against a realistic environment and compare with targets, such as "p99 under 300 ms at 500 requests per second", so regressions are caught early.
@@ -338,3 +398,7 @@ print("p99 target 300 ms:", "met" if q[98] <= 300 else "missed")
 ```
 
 Test cross-functional properties explicitly: load-test against percentile targets and inject faults to prove time-outs, retries and fallbacks work.
+
+![Cross-functional testing: performance and robustness](/content/15_Building_Microservices/09_Testing/diagrams/testing-16-cross-functional-testing-performance-and.png)
+
+*Source: [`diagrams/testing.drawio`](/content/15_Building_Microservices/09_Testing/diagrams/testing.drawio), page 16.*
