@@ -16,6 +16,10 @@ how do we get there safely?           topic 3: goals, strangler fig, data split
 
 Microservices exist to make independent change possible, boundaries come from the business domain, and migration should be goal-driven and incremental.
 
+![What microservices are and moving to them](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together-1-what-microservices-are-and-moving-to-them.png)
+
+*Source: [`diagrams/bringing-it-together.drawio`](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together.drawio), page 1.*
+
 ## Communication and workflow
 
 Choose a communication style per interaction: synchronous request-response when the caller needs an answer now, asynchronous messaging when it does not, events for facts that many services may care about, and common data for large batch hand-offs ([topic 4](#15_Building_Microservices/04_Microservice_Communication_Styles/concepts/styles-of-communication-and-mixing-them)). Then pick technology that makes backward compatibility easy and interfaces explicit: REST with OpenAPI, gRPC with Protocol Buffers, GraphQL at the edge, and Kafka or RabbitMQ for messages, with schemas checked for breaking changes in the pipeline ([topic 5](#15_Building_Microservices/05_Implementing_Microservice_Communication/concepts/catching-breaking-changes-early)).
@@ -38,6 +42,10 @@ for src, dst, style, failure in arrows:
 
 Choose a communication style per interaction, keep interfaces explicit and compatible, and coordinate cross-service work with sagas rather than distributed transactions.
 
+![Communication and workflow](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together-2-communication-and-workflow.png)
+
+*Source: [`diagrams/bringing-it-together.drawio`](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together.drawio), page 2.*
+
 ## Build and deployment
 
 Each service needs its own fast path to production: continuous integration with short-lived branches, a pipeline that builds an artifact once and promotes it through environments, and continuous delivery so every passing change is releasable ([topic 7](#15_Building_Microservices/07_Build/concepts/artifact-creation)). Whether code lives in one repository per service, a repository per team or a monorepo matters less than whether each service still builds and deploys on its own; remember that an atomic commit is not an atomic deploy.
@@ -51,6 +59,10 @@ commit -> CI (unit, lint, scan) -> artifact sha256:... -> service + contract tes
 ```
 
 Give each service its own pipeline that builds once and promotes the same artifact, automate deployment fully, and release progressively with automated checks.
+
+![Build and deployment](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together-3-build-and-deployment.png)
+
+*Source: [`diagrams/bringing-it-together.drawio`](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together.drawio), page 3.*
 
 ## Testing and observability
 
@@ -73,6 +85,10 @@ for source, covers in confidence_sources.items():
 
 Get confidence from isolated tests and contracts before release, and from connected logs, metrics, traces and SLOs after it.
 
+![Testing and observability](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together-4-testing-and-observability.png)
+
+*Source: [`diagrams/bringing-it-together.drawio`](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together.drawio), page 4.*
+
 ## Security and resiliency
 
 More services mean more endpoints, credentials and traffic to protect. Apply least privilege and defense in depth, automate security checks in every pipeline, and treat credentials as things that will leak: short-lived, narrowly scoped and quickly revocable ([topic 11](#15_Building_Microservices/11_Security/concepts/rotation-revocation-and-limiting-scope)). Move toward zero trust where data is sensitive: mutual TLS between services, tokens that carry the end user's identity, and fine-grained authorization in the service that owns the data, which avoids the confused deputy problem. Encrypt data in transit and at rest, with keys managed in a KMS.
@@ -90,6 +106,10 @@ for each dependency ask:
 
 Secure every service as if the network were hostile and design every dependency as if it will fail, then verify both with automation and experiments.
 
+![Security and resiliency](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together-5-security-and-resiliency.png)
+
+*Source: [`diagrams/bringing-it-together.drawio`](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together.drawio), page 5.*
+
 ## Scaling and user interfaces
 
 Scale along the axis that relieves the bottleneck you measured: vertical scaling for quick headroom, horizontal duplication for stateless request load, data partitioning for data volume and writes, and functional decomposition for parts with different needs ([topic 13](#15_Building_Microservices/13_Scaling/concepts/the-four-axes-of-scaling)). Start small, combine axes as load grows, use CQRS and event sourcing only where read and write shapes truly differ, cache in as few places as possible with clear freshness rules, and autoscale within limits that protect downstream systems.
@@ -104,6 +124,10 @@ print(" -> ".join(layers))
 ```
 
 Scale the measured bottleneck along the right axis, cache sparingly, and give each user interface channel aggregation owned by the team that builds it.
+
+![Scaling and user interfaces](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together-6-scaling-and-user-interfaces.png)
+
+*Source: [`diagrams/bringing-it-together.drawio`](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together.drawio), page 6.*
 
 ## Organization and architecture
 
@@ -120,6 +144,10 @@ shared skills across teams           enabling teams, communities        exemplar
 ```
 
 Design teams and architecture together, and let architects guide evolution through principles, standards and platforms rather than central approval.
+
+![Organization and architecture](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together-7-organization-and-architecture.png)
+
+*Source: [`diagrams/bringing-it-together.drawio`](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together.drawio), page 7.*
 
 ## Further reading
 
@@ -139,6 +167,10 @@ architecture     Building Evolutionary Architectures; Fowler's articles
 ```
 
 Go deeper with the classic books on domain design, data, delivery, teams, operations and architecture, and with the primary documentation of the tools you use.
+
+![Further reading](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together-8-further-reading.png)
+
+*Source: [`diagrams/bringing-it-together.drawio`](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together.drawio), page 8.*
 
 ## Looking forward and final words
 
@@ -164,3 +196,7 @@ print(next_step(True, False, True))
 ```
 
 Tools will change, but the core ideas will not: choose microservices for a clear reason, move in small measured steps, and let the architecture fit the organization and its people.
+
+![Looking forward and final words](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together-9-looking-forward-and-final-words.png)
+
+*Source: [`diagrams/bringing-it-together.drawio`](/content/15_Building_Microservices/17_Bringing_It_All_Together/diagrams/bringing-it-together.drawio), page 9.*

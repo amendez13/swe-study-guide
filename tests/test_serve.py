@@ -234,7 +234,7 @@ def test_microservices_course_exposes_chapters_in_book_order() -> None:
         assert "![" not in drills, topic["dir"]
         images = re.findall(r"!\[[^\]]*\]\(/content/([^)]+\.png)\)", concepts)
         sources = re.findall(r"\]\(/content/([^)]+\.drawio)\)", concepts)
-        assert len(images) == len(sources), topic["dir"]
+        assert len(images) == len(sources) == len(concept_titles(concepts)), f"{topic['dir']}: one diagram per card"
         for path in images + sources:
             assert (root.parent / path).is_file(), path
 
