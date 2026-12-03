@@ -17,6 +17,10 @@ functional decomposition  separate services        uneven needs per function   d
 
 Scale along four axes (bigger machines, more copies, partitioned data or split functions), choosing the one that relieves the bottleneck you measured.
 
+![The four axes of scaling](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-1-the-four-axes-of-scaling.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 1.*
+
 ## Vertical scaling
 
 Vertical scaling means moving to a bigger machine: more CPU cores, more memory, faster disks. In the cloud it is often a configuration change and a restart, such as moving a database from 8 to 32 vCPUs. Its key benefits are simplicity and speed: no code changes, no new failure modes, and it works for software that cannot easily be distributed, such as a single-primary relational database. It can also buy time while a better long-term design is built.
@@ -36,6 +40,10 @@ for cores in (8, 32, 128):
 ```
 
 Vertical scaling is simple and code-free but limited by the largest machine, by how parallel the software is, and by being a single failure domain.
+
+![Vertical scaling](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-2-vertical-scaling.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 2.*
 
 ## Horizontal duplication
 
@@ -57,6 +65,10 @@ print("db connections:", 3 * 20, "from 3 copies x pool of 20")
 ```
 
 Horizontal duplication scales stateless work by adding interchangeable copies, but shared state, usually the database, becomes the next bottleneck.
+
+![Horizontal duplication](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-3-horizontal-duplication.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 3.*
 
 ## Data partitioning
 
@@ -82,6 +94,10 @@ print("hot shard:", shard_for("tenant-7"), "serves", requests["tenant-7"], "requ
 
 Data partitioning spreads data and writes across nodes by a key, at the cost of cross-partition queries, harder transactions and the risk of hot keys.
 
+![Data partitioning](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-4-data-partitioning.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 4.*
+
 ## Functional decomposition
 
 Functional decomposition splits a system by function so each part can be scaled, deployed and tuned separately. Extracting the search feature of a shop into its own service lets you run 30 search instances on CPU-optimized machines with an Elasticsearch or OpenSearch cluster behind them, while the account pages run on 3 small instances. It is the axis microservices are built on, and it lets each part pick the best technology for its load: a cache-heavy read path, a write-optimized store, a GPU pool for a model.
@@ -102,6 +118,10 @@ print("decomposed:", split)
 
 Functional decomposition lets each function scale and use technology to suit its own load, but it is the slowest and most expensive axis to apply.
 
+![Functional decomposition](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-5-functional-decomposition.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 5.*
+
 ## Combining models
 
 Real systems combine the axes. A typical evolution: an orders service is extracted from the monolith (functional decomposition); it runs as 10 copies behind a load balancer (horizontal duplication); its database moves to a bigger instance (vertical); later, orders are sharded by customer ID across 8 database clusters (partitioning), each with replicas (duplication again). Each step targeted a different bottleneck.
@@ -117,6 +137,10 @@ load    orders service                         orders database
 ```
 
 Combine scaling axes, applying each one to the part and the bottleneck it fits, and add them step by step as measured load grows.
+
+![Combining models](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-6-combining-models.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 6.*
 
 ## Start small
 
@@ -136,6 +160,10 @@ print(f"~{months} months until 70% of capacity; a 3-month migration must start b
 ```
 
 Start with a simple design, measure, and scale where the data shows a need, starting slow changes early enough to finish before they are required.
+
+![Start small](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-7-start-small.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 7.*
 
 ## CQRS and event sourcing
 
@@ -160,6 +188,10 @@ print(read_model, "events kept:", len(events))
 
 CQRS separates write and read models so each can scale and be shaped independently, and event sourcing stores history as events, both at the cost of eventual consistency and complexity.
 
+![CQRS and event sourcing](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-8-cqrs-and-event-sourcing.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 8.*
+
 ## Why cache: performance, scale and robustness
 
 A cache stores the result of an earlier operation so later requests can reuse it instead of recomputing or refetching. Caches help in three ways. Performance: serving a product page from Redis in 1 ms instead of assembling it from three services in 80 ms improves latency. Scale: if 95% of reads are served from cache, the origin handles one twentieth of the load, so a cache can postpone expensive scaling of a database or service. Robustness: a cache can keep serving slightly stale data while the origin is down, which is the idea behind `stale-if-error` in HTTP caching and serving last-known-good values from a client-side cache.
@@ -181,6 +213,10 @@ for hit in (0.0, 0.8, 0.95, 0.99):
 
 Caching improves latency, reduces origin load and can serve stale data during outages, and its value depends on the hit ratio and the staleness you can accept.
 
+![Why cache: performance, scale and robustness](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-9-why-cache-performance-scale-and-robustness.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 9.*
+
 ## Where to cache
 
 Client-side caching stores results in the caller: a browser cache, a mobile app's local store, or an in-memory cache inside a calling service. It removes the network call entirely and keeps working when the origin is down, but each client has its own copy, so invalidation is harder and clients may disagree about the current value. HTTP caching headers (`Cache-Control: max-age`) let the server control how clients cache.
@@ -197,6 +233,10 @@ request (full answer) cached HTTP response at edge     depends               coa
 ```
 
 Cache in clients to remove calls, on the server side to keep control, or whole responses to save the most work, knowing each layer adds staleness.
+
+![Where to cache](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-10-where-to-cache.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 10.*
 
 ## Invalidation: TTL and conditional GETs
 
@@ -224,6 +264,10 @@ print(cache.get("A1", load, t0)[1], cache.get("A1", load, t0 + 30)[1], cache.get
 
 TTLs bound staleness with no coordination, and conditional GETs with ETags make revalidation cheap when data has not changed.
 
+![Invalidation: TTL and conditional GETs](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-11-invalidation-ttl-and-conditional-gets.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 11.*
+
 ## Invalidation: notifications, write-through and write-behind
 
 Notification-based invalidation reacts to changes as they happen. When the owner of the data changes it, it publishes an event (`PriceChanged`), and caches holding that key evict or update it. Staleness drops to the event delivery delay, often under a second, but you need reliable event delivery: a lost event means a stale entry that lives until its TTL, so keep a TTL as a safety net.
@@ -248,6 +292,10 @@ print(db, cache, "pending flush:", pending)
 
 Notification-based invalidation cuts staleness to the event delay, write-through keeps cache and store in step on writes, and write-behind trades durability for write speed.
 
+![Invalidation: notifications, write-through and write-behind](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-12-invalidation-notifications-write-through-and.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 12.*
+
 ## The golden rule of caching, freshness and optimization
 
 The golden rule: cache in as few places as possible. Every cache layer adds potential staleness, and the layers add up: a CDN with a 5-minute TTL in front of a service cache with a 5-minute TTL in front of a client cache with a 5-minute TTL can serve data up to 15 minutes old, and debugging which layer holds the stale copy is painful. Start with one well-placed cache, usually closest to the origin or at the point that saves the most work, and add another only when measurements justify it.
@@ -265,6 +313,10 @@ print("one layer:", layers["service Redis"] // 60, "minutes")
 ```
 
 Cache in as few places as possible, because staleness adds up across layers, and set freshness limits per kind of data with the business.
+
+![The golden rule of caching, freshness and optimization](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-13-the-golden-rule-of-caching-freshness-and.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 13.*
 
 ## Cache poisoning
 
@@ -291,6 +343,10 @@ print(cached_get("/home", {}))                                       # victim ge
 
 Shared caches spread any wrong or malicious response to everyone, so key on every input that affects the response, keep personal data out, and be able to purge fast.
 
+![Cache poisoning](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-14-cache-poisoning.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 14.*
+
 ## Autoscaling
 
 Autoscaling adjusts the number of instances to the load automatically. Reactive autoscaling watches a metric and adds or removes instances to keep it near a target: Kubernetes' Horizontal Pod Autoscaler computes the desired replicas as current replicas times current metric divided by target, for metrics such as CPU or requests per second; KEDA scales on queue length or other event sources, including scaling to zero; cloud auto scaling groups do the same for VMs. The cluster autoscaler or Karpenter then adds nodes when pods cannot be scheduled.
@@ -315,6 +371,10 @@ print(desired_replicas(15, current_metric=120, target=60))    # capped by max
 
 Autoscaling adds and removes instances from a metric or a schedule, but needs minimums, maximums and lead time, and must respect the limits of downstream systems.
 
+![Autoscaling](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-15-autoscaling.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 15.*
+
 ## Starting again
 
 Sometimes no axis of scaling will rescue a design. An architecture built for 1,000 users may have assumptions baked in, such as one database, synchronous calls everywhere or in-memory state, that cannot stretch to 1,000,000. Then the right move is to redesign that part. That is not a failure: systems that succeed usually outgrow their first design, and building for the scale you have, rather than one you might reach, was the right decision at the time.
@@ -330,3 +390,7 @@ cost grows faster than load                    2x traffic needs 5x database spen
 ```
 
 When a design's assumptions stop holding, rebuild that part incrementally behind stable interfaces, because outgrowing a first design is normal.
+
+![Starting again](/content/15_Building_Microservices/13_Scaling/diagrams/scaling-16-starting-again.png)
+
+*Source: [`diagrams/scaling.drawio`](/content/15_Building_Microservices/13_Scaling/diagrams/scaling.drawio), page 16.*
