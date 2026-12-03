@@ -16,6 +16,10 @@ print(f"{contained}/{len(changes)} changes stayed in one service")
 
 A good service boundary keeps most changes inside one service by hiding volatile decisions, grouping related behavior and minimizing what others must know.
 
+![What makes a good service boundary](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-1-what-makes-a-good-service-boundary.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 1.*
+
 ## Information hiding
 
 Information hiding, described by David Parnas in 1972, means each module hides a design decision behind an interface so the decision can change without affecting other modules. The point is not secrecy; it is containing change. A service that exposes only an API (and not its tables, its internal object model or its third-party payment provider) can rewrite any of those internals without anyone else noticing.
@@ -40,6 +44,10 @@ print(svc.tax_cents("IT", 10_000))
 
 Information hiding puts every decision likely to change behind an interface so it can change without touching consumers.
 
+![Information hiding](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-2-information-hiding.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 2.*
+
 ## Cohesion
 
 Cohesion measures how strongly the parts of a module belong together. The practical rule: code that changes together should stay together. If adding a discount rule requires edits in the pricing service, the cart service and the checkout service, the logic of pricing is scattered, and each change needs three releases. High cohesion means one service owns the whole behavior for its capability, including its validation, data and edge cases.
@@ -60,6 +68,10 @@ print(f"average services per pricing change: {spread:.1f}")
 
 Cohesion means behavior that changes together lives together, which keeps a typical change inside one service.
 
+![Cohesion](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-3-cohesion.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 3.*
+
 ## Coupling and its interplay with cohesion
 
 Coupling is the degree to which a change in one service forces a change in another. Some coupling is unavoidable: if checkout needs a price, it depends on pricing. The goal is loose coupling, where services know only each other's published interface and as little else as possible, so they can change independently.
@@ -76,6 +88,10 @@ print(f"internal {internal}, cross-service {len(calls) - internal}")
 ```
 
 Coupling is how far a change ripples across services, and raising cohesion is the main way to lower it.
+
+![Coupling and its interplay with cohesion](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-4-coupling-and-its-interplay-with-cohesion.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 4.*
 
 ## Domain coupling and temporal coupling
 
@@ -94,6 +110,10 @@ for chain in (1, 3, 6):
 ```
 
 Domain coupling is unavoidable but should stay small, and temporal coupling can be removed with asynchronous messaging when an immediate answer is not needed.
+
+![Domain coupling and temporal coupling](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-5-domain-coupling-and-temporal-coupling.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 5.*
 
 ## Pass-through coupling
 
@@ -115,6 +135,10 @@ print(billing_create("pro", {"first_name": "Ana", "plan_label": "Pro"}))
 
 Pass-through coupling forces middle services to change for data they never use; call the real consumer directly, hide it, or forward the data opaquely.
 
+![Pass-through coupling](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-6-pass-through-coupling.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 6.*
+
 ## Common coupling
 
 Common coupling means several services share the same data: a shared database table, a shared cache key, a shared file or a shared configuration store. Each service can change the data without the others knowing. The classic symptom is a status column written by two services that disagree about the valid states, or a shared Redis key whose format one team changes without telling the other.
@@ -135,6 +159,10 @@ print(shared.execute("select status from subscription").fetchone())         # ca
 ```
 
 Common coupling is shared mutable data with no single owner; give the data one owner that validates every change.
+
+![Common coupling](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-7-common-coupling.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 7.*
 
 ## Content coupling
 
@@ -162,6 +190,10 @@ print(db.execute("select count(*) from audit").fetchone())          # no audit r
 
 Content coupling lets one service change another's internals directly, skipping its rules; every change must go through the owner's interface.
 
+![Content coupling](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-8-content-coupling.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 8.*
+
 ## Ubiquitous language
 
 Ubiquitous language is a term from domain-driven design (DDD), introduced by Eric Evans in 2003. It means developers use the same words as the domain experts, in conversation, in tickets and in code. If the finance team says "dunning" for chasing unpaid invoices, the code should have a `DunningSchedule`, not a `RetryManager2`. Translation between business language and code is where misunderstandings and bugs creep in.
@@ -182,6 +214,10 @@ for path in endpoints:
 ```
 
 Ubiquitous language means code and APIs use the business's own words, which removes translation errors and reveals where meanings diverge.
+
+![Ubiquitous language](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-9-ubiquitous-language.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 9.*
 
 ## Aggregates
 
@@ -213,6 +249,10 @@ except ValueError as e:
 
 An aggregate is a small cluster of objects changed as one unit through a root that enforces its invariants, and it references others only by ID.
 
+![Aggregates](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-10-aggregates.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 10.*
+
 ## Bounded contexts: hidden and shared models
 
 A bounded context is a part of the business with its own consistent model and language. Inside it, every term has one meaning. Across contexts, the same word can mean different things: "account" in identity is a login with credentials, in billing a paying entity with a payment method, and in the CRM a company with a sales owner. Trying to build one shared `Account` class for all three produces a bloated model that serves nobody well.
@@ -235,6 +275,10 @@ print(billing_account["account_id"] == identity_account["account_id"])
 
 A bounded context owns one consistent model, hides most of it, and shares a small translated subset linked to other contexts by ID.
 
+![Bounded contexts: hidden and shared models](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-11-bounded-contexts-hidden-and-shared-models.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 11.*
+
 ## Mapping aggregates and bounded contexts to services
 
 Bounded contexts make good first-cut service boundaries, because they already have their own model, language and data. Aggregates inside a context are the smallest sensible unit of a service; splitting a single aggregate across services almost always causes trouble, since its invariants then need distributed coordination. A practical sequence is to start with one service per bounded context and later split along aggregate lines if one part needs separate scaling, ownership or release cadence.
@@ -251,6 +295,10 @@ identity (context)
 ```
 
 Start with one service per bounded context, keep aggregates whole, and split nested contexts later when there is a concrete reason.
+
+![Mapping aggregates and bounded contexts to services](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-12-mapping-aggregates-and-bounded-contexts-to.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 12.*
 
 ## Event storming
 
@@ -270,6 +318,10 @@ time ─────────────────────────
 
 Event storming puts domain experts and engineers in front of a timeline of business events, and the clusters that emerge suggest bounded contexts.
 
+![Event storming](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-13-event-storming.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 13.*
+
 ## The case for domain-driven design
 
 Domain-driven design suits microservices for three reasons. First, it produces boundaries that match how the business changes, so most feature requests stay inside one service. Second, its concepts map well onto services: a bounded context is a candidate service, an aggregate is the unit of consistency inside it, and domain events are what services publish to each other. Third, the ubiquitous language makes APIs understandable to other teams and keeps technical and business people talking.
@@ -287,6 +339,10 @@ context map          which services translate between which models
 ```
 
 Domain-driven design gives microservices boundaries aligned with business change, a shared vocabulary and natural units of consistency.
+
+![The case for domain-driven design](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-14-the-case-for-domain-driven-design.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 14.*
 
 ## Alternative boundaries: volatility, data, technology and organization
 
@@ -309,6 +365,10 @@ for path, n in churn.items():
 
 Volatility, data sensitivity, technology needs and team structure can each justify a boundary, but the business domain should stay the main guide.
 
+![Alternative boundaries: volatility, data, technology and organization](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-15-alternative-boundaries-volatility-data.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 15.*
+
 ## Mixing models and exceptions
 
 Real systems mix boundary drivers. You might use bounded contexts for most services, carve out the card-handling part of payments for compliance, run a recommendation model as its own service because it needs GPUs, and keep two closely related contexts in one service because one team owns both. That is fine, as long as each exception has a stated reason. A short architecture decision record (ADR) for each one keeps the reason visible when people change.
@@ -325,3 +385,7 @@ identity+mfa   organization           one team owns both; split later if needed
 ```
 
 Use business domains as the main boundary model, allow exceptions for volatility, data, technology or teams, and record why each exception exists.
+
+![Mixing models and exceptions](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices-16-mixing-models-and-exceptions.png)
+
+*Source: [`diagrams/modeling-microservices.drawio`](/content/15_Building_Microservices/02_How_to_Model_Microservices/diagrams/modeling-microservices.drawio), page 16.*
