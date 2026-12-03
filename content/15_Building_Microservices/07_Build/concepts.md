@@ -21,6 +21,10 @@ for dev, days in merges.items():
 
 Continuous integration is the habit of merging small changes to mainline at least daily, verified automatically, with a broken build fixed first.
 
+![Continuous integration](/content/15_Building_Microservices/07_Build/diagrams/build-1-continuous-integration.png)
+
+*Source: [`diagrams/build.drawio`](/content/15_Building_Microservices/07_Build/diagrams/build.drawio), page 1.*
+
 ## Branching models
 
 How a team uses branches decides whether CI is possible. Trunk-based development keeps everyone close to the mainline: changes are committed directly or through short-lived branches that live for hours or a day or two, and incomplete features are hidden behind feature toggles rather than kept on branches. Research published in the DORA State of DevOps reports links trunk-based development with higher delivery performance.
@@ -39,6 +43,10 @@ for name, age in branches.items():
 ```
 
 Keep branches short-lived and integrate through the trunk, hiding unfinished work behind toggles, because long branches defer integration risk.
+
+![Branching models](/content/15_Building_Microservices/07_Build/diagrams/build-2-branching-models.png)
+
+*Source: [`diagrams/build.drawio`](/content/15_Building_Microservices/07_Build/diagrams/build.drawio), page 2.*
 
 ## Build pipelines and continuous delivery
 
@@ -63,6 +71,10 @@ for name, minutes, passed in stages:
 ```
 
 A build pipeline runs fast checks first and slower ones later, and continuous delivery keeps every passing change ready to release.
+
+![Build pipelines and continuous delivery](/content/15_Building_Microservices/07_Build/diagrams/build-3-build-pipelines-and-continuous-delivery.png)
+
+*Source: [`diagrams/build.drawio`](/content/15_Building_Microservices/07_Build/diagrams/build.drawio), page 3.*
 
 ## Continuous delivery versus continuous deployment
 
@@ -89,6 +101,10 @@ print(release("c2", True, "continuous deployment"))
 
 Continuous delivery keeps every passing change releasable on demand, while continuous deployment releases every passing change automatically.
 
+![Continuous delivery versus continuous deployment](/content/15_Building_Microservices/07_Build/diagrams/build-4-continuous-delivery-versus-continuous-deployment.png)
+
+*Source: [`diagrams/build.drawio`](/content/15_Building_Microservices/07_Build/diagrams/build.drawio), page 4.*
+
 ## Pipeline tooling, trade-offs and environments
 
 Pipeline tools range from hosted CI services (GitHub Actions, GitLab CI, CircleCI, Buildkite) to self-hosted Jenkins and Tekton, plus CD-specific tools such as Argo CD, Flux and Spinnaker. Good tools let teams define pipelines as code in their repository, model every stage including manual ones, and show where each build is. Pipelines defined in code are reviewed, versioned and reused through templates or shared workflows.
@@ -111,6 +127,10 @@ jobs:
 ```
 
 Define pipelines as code, give each environment a clear purpose, and balance realism against speed and cost.
+
+![Pipeline tooling, trade-offs and environments](/content/15_Building_Microservices/07_Build/diagrams/build-5-pipeline-tooling-trade-offs-and-environments.png)
+
+*Source: [`diagrams/build.drawio`](/content/15_Building_Microservices/07_Build/diagrams/build.drawio), page 5.*
 
 ## Artifact creation
 
@@ -135,6 +155,10 @@ print("prod (promoted):", tested, "| prod (rebuilt):", rebuilt, "| same?", teste
 
 Build each artifact once, tag it by commit and digest, keep configuration outside it, and promote the same artifact through every environment.
 
+![Artifact creation](/content/15_Building_Microservices/07_Build/diagrams/build-6-artifact-creation.png)
+
+*Source: [`diagrams/build.drawio`](/content/15_Building_Microservices/07_Build/diagrams/build.drawio), page 6.*
+
 ## One giant repo, one giant build
 
 The simplest mapping of code to builds is one repository and one build for everything, producing all services at once. It is easy to set up and is often where teams start when they split a monolith. Every commit triggers a build of every service, and every service is deployed from that build.
@@ -154,6 +178,10 @@ print("selective build:", sum(build_minutes[s] for s in changed), "min, redeploy
 
 A single build for all services slows feedback and encourages lockstep releases, so treat it as a stepping stone toward selective builds.
 
+![One giant repo, one giant build](/content/15_Building_Microservices/07_Build/diagrams/build-7-one-giant-repo-one-giant-build.png)
+
+*Source: [`diagrams/build.drawio`](/content/15_Building_Microservices/07_Build/diagrams/build.drawio), page 7.*
+
 ## One repository per service (multirepo)
 
 In the multirepo pattern, each service has its own repository and its own build. The mapping is clear: a commit to the `billing` repository builds and deploys `billing` and nothing else. Ownership is clear too, because repository permissions match team ownership, and each team can choose its own tools within the organization's standards.
@@ -170,6 +198,10 @@ print(len(prs), "pull requests:", prs)
 ```
 
 One repository per service gives clear builds and ownership, at the cost of friction for changes and code reuse that span services.
+
+![One repository per service (multirepo)](/content/15_Building_Microservices/07_Build/diagrams/build-8-one-repository-per-service-multirepo.png)
+
+*Source: [`diagrams/build.drawio`](/content/15_Building_Microservices/07_Build/diagrams/build.drawio), page 8.*
 
 ## Monorepo
 
@@ -197,6 +229,10 @@ print(affected(changed_paths))
 
 A monorepo makes cross-service changes and code sharing easy, but each service still deploys separately, so changes must stay backward compatible.
 
+![Monorepo](/content/15_Building_Microservices/07_Build/diagrams/build-9-monorepo.png)
+
+*Source: [`diagrams/build.drawio`](/content/15_Building_Microservices/07_Build/diagrams/build.drawio), page 9.*
+
 ## Monorepo tooling, scope and choosing an approach
 
 Large monorepos need build tools that understand dependencies and cache results: Bazel (from Google), Pants and Buck2 for polyglot code, and Nx or Turborepo for JavaScript and TypeScript. They build only what a change affects and reuse cached outputs across machines, which keeps CI times flat as the repository grows. Git itself needs care at scale: sparse checkout, partial clone and file-system monitoring help.
@@ -216,3 +252,7 @@ choice guide
 ```
 
 Monorepos need dependency-aware build tooling, many organizations choose a repository per team, and consistency matters more than which model you pick.
+
+![Monorepo tooling, scope and choosing an approach](/content/15_Building_Microservices/07_Build/diagrams/build-10-monorepo-tooling-scope-and-choosing-an-approach.png)
+
+*Source: [`diagrams/build.drawio`](/content/15_Building_Microservices/07_Build/diagrams/build.drawio), page 10.*
