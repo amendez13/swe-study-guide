@@ -18,6 +18,10 @@ hides internals             by design     by design by design by design
 
 Any communication technology should make backward compatibility easy, keep interfaces explicit and language-neutral, serve consumers simply and hide internals.
 
+![Looking for the ideal technology](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-1-looking-for-the-ideal-technology.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 1.*
+
 ## Remote procedure calls and gRPC
 
 Remote procedure call (RPC) makes a call to another process look like a local function call. Modern RPC is dominated by gRPC: you define services and messages in a Protocol Buffers `.proto` file, generate client and server code for many languages, and calls travel over HTTP/2 as compact binary messages. gRPC supports unary calls and client, server and bidirectional streaming, carries deadlines that propagate across hops, and returns well-defined status codes such as `UNAVAILABLE` and `DEADLINE_EXCEEDED`. Older RPC systems include SOAP, Java RMI and Apache Thrift.
@@ -41,6 +45,10 @@ message ReserveReply { bool reserved = 1; }
 ```
 
 gRPC gives fast, strongly typed, language-neutral RPC over HTTP/2 with deadlines and streaming, at the price of codegen and weaker browser support.
+
+![Remote procedure calls and gRPC](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-2-remote-procedure-calls-and-grpc.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 2.*
 
 ## REST over HTTP
 
@@ -69,6 +77,10 @@ print(get_product(if_none_match=etag)[0])
 
 REST over HTTP gives a uniform, widely understood interface with method semantics, status codes and caching built in, and optional hypermedia links.
 
+![REST over HTTP](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-3-rest-over-http.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 3.*
+
 ## GraphQL
 
 GraphQL is a query language and runtime, created at Facebook and open-sourced in 2015, in which a client sends a query describing exactly the fields it needs, and a server resolves them against a typed schema. One request can fetch an order, its lines and each product's name, which is attractive for mobile apps on slow networks that would otherwise make many REST calls. Tools such as Apollo Federation compose one graph from several services' subgraphs.
@@ -90,6 +102,10 @@ print(result["lines"][1], "downstream calls:", len(calls))
 
 GraphQL lets clients ask for exactly the data they need in one request, but servers must control query cost, batch resolvers and rethink caching.
 
+![GraphQL](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-4-graphql.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 4.*
+
 ## Message brokers: queues, topics, delivery and trust
 
 A message broker sits between services and stores messages until they are consumed. Two shapes matter. A queue delivers each message to one of the consumers reading it, which is how you spread work over several workers (competing consumers). A topic delivers each message to every subscriber, which is how events reach several services. Many brokers offer both: RabbitMQ exchanges route to queues; Amazon SNS topics fan out to SQS queues; Kafka topics are read by consumer groups, where each group gets every message and members of a group share partitions.
@@ -110,6 +126,10 @@ print("topic:", {s: messages[:2] for s in subscribers})
 ```
 
 Brokers offer queues that share work among consumers and topics that copy messages to every subscriber, with delivery guarantees that depend on configuration.
+
+![Message brokers: queues, topics, delivery and trust](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-5-message-brokers-queues-topics-delivery-and-trust.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 5.*
 
 ## Broker choices and Kafka
 
@@ -134,6 +154,10 @@ print([e for p in log.values() for k, e in p if k == "order-7"])
 
 Pick a broker by the semantics you need, and know Kafka's model: partitioned, retained logs with ordering per key and consumer-managed offsets.
 
+![Broker choices and Kafka](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-6-broker-choices-and-kafka.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 6.*
+
 ## Serialization formats: textual and binary
 
 Every message must be encoded into bytes. Textual formats such as JSON and XML are human-readable, easy to debug with curl and logs, and supported everywhere. JSON dominates for HTTP APIs. Its weaknesses: no schema by default, ambiguous numbers (JavaScript loses precision above 2^53, so large IDs should be strings), no binary data without Base64, and verbose field names repeated in every message.
@@ -154,6 +178,10 @@ print(float(2**53 + 1) == float(2**53))          # JavaScript numbers are double
 ```
 
 Text formats such as JSON are readable and universal, while schema-based binary formats such as Protobuf and Avro are compact and make compatibility explicit.
+
+![Serialization formats: textual and binary](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-7-serialization-formats-textual-and-binary.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 7.*
 
 ## Schemas and contract breakages
 
@@ -177,6 +205,10 @@ print(validate({"order_id": 7, "total_cents": 1416}))       # now includes 19% V
 
 Schemas make interfaces explicit and catch structural breakages automatically, but semantic breakages need behavioral tests and communication.
 
+![Schemas and contract breakages](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-8-schemas-and-contract-breakages.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 8.*
+
 ## Avoiding breaking changes: expansion and tolerant readers
 
 Services change constantly, so the first strategy is to change interfaces without breaking anyone. Expansion changes only add: a new optional field, a new endpoint, a new event type, a new enum value that old clients can ignore. Removing, renaming or retyping is a breaking change. When you need to replace something, add the new version alongside the old one, move consumers over, and remove the old one only when nobody uses it.
@@ -197,6 +229,10 @@ print(read_shipment({"tracking_id": "T2", "status": "held_at_customs", "eta": "2
 ```
 
 Avoid breaking changes by only adding to interfaces and by writing consumers that read only what they need and tolerate the rest.
+
+![Avoiding breaking changes: expansion and tolerant readers](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-9-avoiding-breaking-changes-expansion-and.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 9.*
 
 ## Catching breaking changes early
 
@@ -219,6 +255,10 @@ print(breaking_changes(old, new) or "compatible")
 ```
 
 Pick technology with clear evolution rules, keep the contract explicit, and fail the build automatically when a change would break consumers.
+
+![Catching breaking changes early](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-10-catching-breaking-changes-early.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 10.*
 
 ## Managing breaking changes
 
@@ -244,6 +284,10 @@ print(create_order_v2(7, [(2, 500)], "USD"))
 
 Handle unavoidable breaks by emulating the old interface on top of the new code, using coexisting deployments only briefly and lockstep releases only for tiny cases.
 
+![Managing breaking changes](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-11-managing-breaking-changes.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 11.*
+
 ## The social contract, usage tracking and extreme measures
 
 Breaking changes are a people problem as much as a technical one. Agree a social contract between producers and consumers: how breaking changes are announced, how long old versions stay available (for example 90 days for internal APIs), who helps consumers migrate, and how disputes are resolved. Write it down and make it the same across teams. HTTP has standard signals for this: the `Sunset` header (RFC 8594) gives the retirement date, and the `Deprecation` header (RFC 9745) marks an endpoint as deprecated.
@@ -262,6 +306,10 @@ print("still on v1:", dict(v1_users))
 
 Retire old interfaces through an agreed social contract, measure who still calls them, and escalate to brownouts only as a last resort.
 
+![The social contract, usage tracking and extreme measures](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-12-the-social-contract-usage-tracking-and-extreme.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 12.*
+
 ## DRY and code reuse across services
 
 "Don't repeat yourself" is good advice inside a service and risky across services. A shared library used by many services is a form of coupling: if the library contains domain logic, such as an `Order` class, every service must upgrade together when it changes, or services drift onto different versions with different behavior. That can quietly recreate lockstep deployment. The general guidance is to accept some duplication across services in exchange for independence, and to share only code that is truly generic, such as logging, metrics, tracing setup and HTTP client resilience.
@@ -279,6 +327,10 @@ hand-written "smart" client     high   keep thin; no business rules in it
 ```
 
 Share generic infrastructure code freely, but avoid shared domain models and thick client libraries, because they couple service releases.
+
+![DRY and code reuse across services](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-13-dry-and-code-reuse-across-services.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 13.*
 
 ## Service discovery
 
@@ -303,6 +355,10 @@ print(lookup("orders", t0))
 ```
 
 Service discovery maps service names to live instances, through DNS with care for caching or through registries such as Consul and Kubernetes Services.
+
+![Service discovery](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-14-service-discovery.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 14.*
 
 ## API gateways
 
@@ -330,6 +386,10 @@ print([gateway("partner-a", "/v1/orders") for _ in range(3)], gateway("nobody", 
 
 An API gateway handles edge concerns such as routing, TLS, authentication and rate limits for outside callers, and should stay free of business logic.
 
+![API gateways](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-15-api-gateways.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 15.*
+
 ## Service meshes and other protocols
 
 A service mesh handles east-west traffic between services. In the classic design, each service instance gets a sidecar proxy (Envoy in Istio, the Rust-based linkerd2-proxy in Linkerd) that intercepts all its inbound and outbound traffic. A control plane (`istiod` in Istio) pushes configuration to the proxies. The mesh then provides, without application code changes, mutual TLS between services, retries, time-outs, circuit breaking, traffic splitting for canaries, and uniform metrics and traces. Istio's ambient mode, generally available since Istio 1.24 (2024), replaces per-pod sidecars with a per-node proxy (ztunnel) plus optional waypoint proxies.
@@ -355,6 +415,10 @@ spec:
 
 A service mesh moves generic traffic policy (mTLS, retries, time-outs, traffic splitting, telemetry) out of services into proxies, which pays off at larger scale.
 
+![Service meshes and other protocols](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-16-service-meshes-and-other-protocols.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 16.*
+
 ## Documenting services
 
 Explicit schemas are the foundation of documentation: OpenAPI (3.1 aligns with JSON Schema) for HTTP APIs, `.proto` files for gRPC (with server reflection so tools can discover methods), and AsyncAPI for event-driven interfaces. Publish them in a known place, generate human-readable docs from them (Swagger UI, Redoc), and keep them in the same repository as the code so they change together.
@@ -378,3 +442,7 @@ spec:
 ```
 
 Document services with explicit, published schemas and a self-describing catalog that shows owners, dependencies, runbooks and live status.
+
+![Documenting services](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication-17-documenting-services.png)
+
+*Source: [`diagrams/implementing-communication.drawio`](/content/15_Building_Microservices/05_Implementing_Microservice_Communication/diagrams/implementing-communication.drawio), page 17.*
