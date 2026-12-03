@@ -193,6 +193,64 @@ def test_ddia_cards_and_drills_link_to_real_cards() -> None:
                 assert slug in {slugify(title) for title in titles}, f"{path}: missing card {topic_dir}/{slug}"
 
 
+MICROSERVICES_DIR = "15_Building_Microservices"
+MICROSERVICES_TOPICS = (
+    ("01_What_Are_Microservices", "Part 1 · Foundation"),
+    ("02_How_to_Model_Microservices", "Part 1 · Foundation"),
+    ("03_Splitting_the_Monolith", "Part 1 · Foundation"),
+    ("04_Microservice_Communication_Styles", "Part 1 · Foundation"),
+    ("05_Implementing_Microservice_Communication", "Part 2 · Implementation"),
+    ("06_Workflow", "Part 2 · Implementation"),
+    ("07_Build", "Part 2 · Implementation"),
+    ("08_Deployment", "Part 2 · Implementation"),
+    ("09_Testing", "Part 2 · Implementation"),
+    ("10_From_Monitoring_to_Observability", "Part 2 · Implementation"),
+    ("11_Security", "Part 2 · Implementation"),
+    ("12_Resiliency", "Part 2 · Implementation"),
+    ("13_Scaling", "Part 2 · Implementation"),
+    ("14_User_Interfaces", "Part 3 · People"),
+    ("15_Organizational_Structures", "Part 3 · People"),
+    ("16_The_Evolutionary_Architect", "Part 3 · People"),
+    ("17_Bringing_It_All_Together", "Part 4 · Bringing it all together"),
+)
+
+
+def test_microservices_course_exposes_chapters_in_book_order() -> None:
+    index = serve_module.build_content_index()
+    tech = next(tech for tech in index["technologies"] if tech["dir"] == MICROSERVICES_DIR)
+    topics = tech["topics"]
+
+    assert tech["title"] == "Building Microservices"
+    assert tech["hasTechnologyConcepts"] is True
+    assert [(topic["dir"], topic["group"]) for topic in topics] == list(MICROSERVICES_TOPICS[: len(topics)])
+    assert all(topic["notesFile"] == "notes.md" and topic["hasConcepts"] and topic["hasDrills"] for topic in topics)
+
+    root = Path(__file__).resolve().parent.parent / "content" / MICROSERVICES_DIR
+    for topic in topics:
+        concepts = (root / topic["dir"] / "concepts.md").read_text(encoding="utf-8")
+        drills = (root / topic["dir"] / "drills.md").read_text(encoding="utf-8")
+        assert 8 <= len(concept_titles(concepts)) <= 18, topic["dir"]
+        assert 6 <= drills.count("\n## ") <= 9, topic["dir"]
+        assert "![" not in concepts and "![" not in drills, topic["dir"]
+
+
+def test_microservices_cards_and_drills_link_to_real_cards() -> None:
+    root = Path(__file__).resolve().parent.parent / "content"
+    course = root / MICROSERVICES_DIR
+    link = re.compile(r"\(#([^/)]+)/([^/)]+)(?:/concepts/([a-z0-9-]+))?\)")
+    files = sorted(course.glob("*/*.md")) + [course / "technology_concepts.md"]
+    assert files
+    for path in files:
+        for tech_dir, topic_dir, slug in link.findall(path.read_text(encoding="utf-8")):
+            topic_path = root / tech_dir / topic_dir
+            if path.name == "technology_concepts.md" and tech_dir == MICROSERVICES_DIR and not slug:
+                continue  # the course plan lists every chapter, including ones not written yet
+            assert topic_path.is_dir(), f"{path.name}: missing topic {tech_dir}/{topic_dir}"
+            if slug:
+                titles = concept_titles((topic_path / "concepts.md").read_text(encoding="utf-8"))
+                assert slug in {slugify(title) for title in titles}, f"{path}: missing card {topic_dir}/{slug}"
+
+
 def test_aspnet_core_exposes_part_three_in_chapter_order() -> None:
     index = serve_module.build_content_index()
     tech = next(tech for tech in index["technologies"] if tech["dir"] == "12_ASP.NET_Core")
