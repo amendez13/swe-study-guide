@@ -16,6 +16,10 @@ isolate card data for PCI DSS        systems in audit scope     tokenization by 
 
 Start a migration with a measurable goal, because it decides what to split, when to stop and whether a simpler fix would do.
 
+![Have a goal](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-1-have-a-goal.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 1.*
+
 ## Incremental migration
 
 Split a monolith one piece at a time, and get each piece into production before starting the next. A big-bang rewrite that replaces the whole system at once tends to run late, freeze feature work, and fail at cutover, because the old system keeps changing while the new one is built. Incremental extraction gives you feedback early: the first service teaches you about deployment, monitoring, data migration and team ownership, and you apply those lessons to the second.
@@ -32,6 +36,10 @@ Q4       + search          60%                        9     <- review: goal was 
 ```
 
 Migrate in small, reversible steps that each reach production, and measure after every step whether to continue.
+
+![Incremental migration](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-2-incremental-migration.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 2.*
 
 ## The monolith is rarely the enemy
 
@@ -53,6 +61,10 @@ for name, (changes_per_month, risk) in modules.items():
 
 Treat the monolith as a working asset to shrink where it hurts, not an enemy to destroy, and accept that parts may stay.
 
+![The monolith is rarely the enemy](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-3-the-monolith-is-rarely-the-enemy.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 3.*
+
 ## The dangers of premature decomposition
 
 Splitting into services before you understand the domain is expensive, because early boundaries are usually wrong, and moving responsibilities between services is far harder than moving them between modules. New products are the riskiest case: the domain is still being discovered, so a feature that seemed to belong to "accounts" turns out to belong to "billing", and two services must change together forever after.
@@ -70,6 +82,10 @@ print("boundary is wrong: merge back" if cross / len(weeks) > 0.5 else "boundary
 ```
 
 Splitting before the domain is understood fixes boundaries in the wrong place, and moving them later across services is costly.
+
+![The dangers of premature decomposition](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-4-the-dangers-of-premature-decomposition.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 4.*
 
 ## What to split first
 
@@ -90,6 +106,10 @@ for name, (benefit, difficulty) in ranked:
 ```
 
 Extract first what gives real benefit at low difficulty, learn the mechanics there, and save the tangled core for later.
+
+![What to split first](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-5-what-to-split-first.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 5.*
 
 ## Decomposition by layer: code first
 
@@ -115,6 +135,10 @@ print(invoicing_service_get(1))
 
 Extracting code first gives fast, low-risk progress, but the service stays coupled until its data moves too.
 
+![Decomposition by layer: code first](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-6-decomposition-by-layer-code-first.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 6.*
+
 ## Decomposition by layer: data first
 
 Data first means separating the tables for the future service before moving any code. Inside the monolith, you move those tables into their own schema (or database) and change the monolith so that only one module accesses them, through a narrow interface. Joins and foreign keys into the rest of the schema have to be removed. Once that works, extracting the code is comparatively easy because the data is already independent.
@@ -139,6 +163,10 @@ print(name, inv[1])                                          # two queries inste
 
 Separating the data first tackles the hardest risks early and makes the later code extraction straightforward.
 
+![Decomposition by layer: data first](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-7-decomposition-by-layer-data-first.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 7.*
+
 ## Strangler fig pattern
 
 The strangler fig pattern, named by Martin Fowler after a vine that slowly grows around a host tree, replaces a system bit by bit. You put an interception layer in front of the monolith, typically a reverse proxy or API gateway such as NGINX, Envoy or an AWS Application Load Balancer. Initially it forwards everything to the monolith. When a new service is ready, you change the routing so that requests for that functionality, for example `/invoices/*`, go to the new service. Callers do not notice.
@@ -160,6 +188,10 @@ print(route("/search?q=tea"))
 ```
 
 The strangler fig pattern routes traffic for extracted functionality to new services one slice at a time, with an easy route back.
+
+![Strangler fig pattern](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-8-strangler-fig-pattern.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 8.*
 
 ## Parallel run
 
@@ -183,6 +215,10 @@ print(mismatches)                                      # callers still get the c
 
 A parallel run calls old and new implementations side by side, serves the old answer, and records differences until the new one is proven.
 
+![Parallel run](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-9-parallel-run.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 9.*
+
 ## Feature toggles during migration
 
 A feature toggle (feature flag) is a runtime switch that selects between code paths without a deployment. During a migration, a toggle in the monolith or proxy decides whether a request uses the old code or calls the new service. You can turn the new path on for internal users first, then 1% of customers, then everyone, and turn it off instantly if something breaks. Tools range from a config value to platforms such as LaunchDarkly, Unleash or Flagsmith, with OpenFeature as a vendor-neutral API.
@@ -205,6 +241,10 @@ print(use_new_invoicing("user-42", 10) == use_new_invoicing("user-42", 10))
 ```
 
 Feature toggles switch traffic between old and new code paths at runtime, enabling gradual rollout and instant rollback during a migration.
+
+![Feature toggles during migration](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-10-feature-toggles-during-migration.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 10.*
 
 ## Data decomposition: performance
 
@@ -230,6 +270,10 @@ calls = 0; get_customers({c for _, c in invoices}); print("batched:", calls + 1,
 
 Splitting data turns joins into network calls, so batch lookups, local copies, caches or a query store are needed to keep reads fast.
 
+![Data decomposition: performance](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-11-data-decomposition-performance.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 11.*
+
 ## Data decomposition: integrity
 
 Inside one database, a foreign key guarantees that an invoice cannot refer to a customer that does not exist, and cascading deletes keep references clean. Once invoices and customers live in different services, the database cannot enforce that any more. A customer can be deleted while invoices still reference its ID.
@@ -253,6 +297,10 @@ print(row if row else "unknown customer")
 ```
 
 After a data split the database no longer enforces references, so services use soft deletes, deletion events and tolerant handling instead.
+
+![Data decomposition: integrity](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-12-data-decomposition-integrity.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 12.*
 
 ## Data decomposition: transactions
 
@@ -280,6 +328,10 @@ print(invoicing.execute("select count(*) from invoice").fetchone())   # first wr
 
 Splitting data breaks transactions that spanned both sides, so each must be redesigned with sagas, outboxes, or by keeping the data together.
 
+![Data decomposition: transactions](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-13-data-decomposition-transactions.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 13.*
+
 ## Data decomposition: tooling
 
 Splitting a database is a series of schema changes, and they must be repeatable and versioned like code. Migration tools such as Flyway and Liquibase (Java), Alembic (Python), Entity Framework Core migrations (.NET) or Rails migrations keep numbered scripts in version control and record which have run in a history table, so every environment converges on the same schema. Running migrations in the deployment pipeline means a schema change ships, and is reviewed, with the code that needs it.
@@ -304,6 +356,10 @@ print(db.execute("select max(version) from schema_history").fetchone())
 ```
 
 Versioned migration tools and expand-and-contract steps make database splits repeatable, reviewable and free of downtime.
+
+![Data decomposition: tooling](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-14-data-decomposition-tooling.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 14.*
 
 ## Reporting databases
 
@@ -330,3 +386,7 @@ print(reporting.execute("select issued, sum(cents) from invoice_facts group by i
 ```
 
 Give reporting its own database fed by services or by change data capture, with a published schema that services own and keep stable.
+
+![Reporting databases](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith-15-reporting-databases.png)
+
+*Source: [`diagrams/splitting-the-monolith.drawio`](/content/15_Building_Microservices/03_Splitting_the_Monolith/diagrams/splitting-the-monolith.drawio), page 15.*
