@@ -17,6 +17,10 @@ kiosk / voice      narrow interaction                      one or two capabiliti
 
 Organizations reach the same business capabilities through many channels, so services should expose capabilities, and aggregation for each channel happens at the edge.
 
+![Toward digital: many interfaces, one set of capabilities](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-1-toward-digital-many-interfaces-one-set-of.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 1.*
+
 ## Frontend ownership models
 
 Who owns the user interface? A common model is a dedicated frontend team (or one web team and one mobile team) that builds all screens, calling APIs that backend teams provide. It forms for good reasons: frontend skills are specialized, UI consistency is easier with one team, the tooling is different, and historically user interfaces were one deployable application anyway.
@@ -36,6 +40,10 @@ print(len(handoffs), "features, all queued on", frontend_owner)
 
 A dedicated frontend team brings UI expertise and consistency but turns every feature into a hand-off and becomes a bottleneck across domains.
 
+![Frontend ownership models](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-2-frontend-ownership-models.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 2.*
+
 ## Toward stream-aligned teams
 
 The alternative is stream-aligned teams that own a business area end to end, including its user interface: the delivery team builds both the delivery service and the delivery-slot screens. Features flow without hand-offs, and the team understands its users. This works best when the frontend can be split along the same lines (micro frontends, covered next) so the team can ship its part independently.
@@ -51,6 +59,10 @@ shared tooling          platform team owns build, performance budgets, shell app
 ```
 
 Stream-aligned teams can own their user interface end to end if specialists are shared, a design system keeps the experience consistent, and shared tooling has an owner.
+
+![Toward stream-aligned teams](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-3-toward-stream-aligned-teams.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 3.*
 
 ## Monolithic frontend
 
@@ -70,6 +82,10 @@ for app, teams in contributors.items():
 
 A monolithic frontend is simple and consistent and suits one owning team, but many teams sharing it brings the same contention as a backend monolith.
 
+![Monolithic frontend](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-4-monolithic-frontend.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 4.*
+
 ## Micro frontends
 
 Micro frontends apply microservice ideas to the user interface: the frontend is split into parts that different teams build, test and deploy independently, and that are composed into one experience for the user. A team owning search ships the search page or widget on its own schedule, without a joint release.
@@ -85,6 +101,10 @@ browser (runtime)    Module Federation, single-spa, Web Components  yes
 ```
 
 Micro frontends let teams build and deploy parts of one user interface independently, composed at the server, the edge or in the browser.
+
+![Micro frontends](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-5-micro-frontends.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 5.*
 
 ## Page-based decomposition
 
@@ -106,6 +126,10 @@ print([route(p) for p in ("/search?q=tea", "/account/orders", "/checkout/pay", "
 
 Page-based decomposition gives each team whole pages served by its own app and linked by URLs, which is simple and robust for most websites.
 
+![Page-based decomposition](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-6-page-based-decomposition.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 6.*
+
 ## Widget-based decomposition
 
 Widget-based decomposition lets several teams contribute parts of the same page: a product page might show the catalog team's description, the pricing team's price box, the reviews team's ratings and the recommendations team's carousel. Each widget is built and deployed by its team and composed into the page, by server-side or edge composition, or in the browser with Web Components or Module Federation.
@@ -124,6 +148,10 @@ print(f"each widget bundles the framework: {bundled_separately} KB; shared once:
 
 Widget-based decomposition lets several teams share one page, which requires shared dependencies, independent failure and per-widget performance budgets.
 
+![Widget-based decomposition](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-7-widget-based-decomposition.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 7.*
+
 ## Communication between widgets and when to use them
 
 Widgets on the same page sometimes need to react to each other: when the user picks a size in the product-options widget, the price box should update. Direct calls between widgets couple them, so prefer loose, event-based communication inside the page. In browsers, a widget can dispatch a `CustomEvent` (for example `size-selected` with the SKU in its detail) on the window or a shared element, and other widgets listen for it. Treat these events as a contract: name them, document their payloads and version them like backend events. Shared URL state, such as query parameters, is another simple channel.
@@ -140,6 +168,10 @@ window.addEventListener("size-selected", (event) => {
 ```
 
 Widgets on one page should communicate through documented browser events rather than direct calls, and the pattern is worth it only when several teams share a page.
+
+![Communication between widgets and when to use them](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-8-communication-between-widgets-and-when-to-use.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 8.*
 
 ## Constraints
 
@@ -158,6 +190,10 @@ print(f"{still_calling_old_api:.0%} of users would break if the old API is remov
 ```
 
 Mobile store releases, slow updates, device limits and channels you do not control constrain how far user interfaces can be split and how fast APIs can change.
+
+![Constraints](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-9-constraints.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 9.*
 
 ## Central aggregating gateway
 
@@ -179,6 +215,10 @@ print(len(variants), "client variants in one endpoint, owned by one team:", list
 
 A central aggregating gateway saves clients round trips, but serving every interface from one component owned by one team creates a bottleneck and tangled special cases.
 
+![Central aggregating gateway](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-10-central-aggregating-gateway.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 10.*
+
 ## Central gateways: multiple concerns and when to use them
 
 Central gateways also tend to collect concerns that do not belong together. Aggregation and response shaping are application logic; API keys, rate limiting, TLS termination and routing are edge infrastructure (topic 5). When one component does both, it gets both kinds of change and both kinds of risk: a routing rule change can break a screen, and a screen change needs the infrastructure team's review. Gateways that also start holding business rules (discounts, eligibility checks) become a hidden monolith.
@@ -192,6 +232,10 @@ TLS, routing, API keys, rate limits  fan-out calls, merge, reshape   prices, dis
 ```
 
 Keep a central gateway thin and limited to aggregation, separate it from edge infrastructure, and use it only when one team or one client type makes centralization cheap.
+
+![Central gateways: multiple concerns and when to use them](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-11-central-gateways-multiple-concerns-and-when-to.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 11.*
 
 ## Backend for frontend
 
@@ -218,6 +262,10 @@ print(asyncio.run(ios_order_screen("o-9")))
 
 A backend for frontend is an aggregation layer for one user interface, owned by that interface's team, so screens and their backend change together.
 
+![Backend for frontend](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-12-backend-for-frontend.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 12.*
+
 ## How many BFFs, reuse and desktop web
 
 How many BFFs? A common rule is one per user experience, which usually means one per client type owned by a distinct team: iOS and Android may share one BFF if one team builds both apps or the experiences are the same, and need two if different teams own them and they diverge. Too many BFFs means duplicated aggregation; too few recreates the central gateway's problems.
@@ -236,6 +284,10 @@ print("candidates to merge (same team, same experience):", merge)
 ```
 
 Create one BFF per distinct user experience and owning team, move logic duplicated across BFFs into services, and use BFFs for web as well as mobile.
+
+![How many BFFs, reuse and desktop web](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-13-how-many-bffs-reuse-and-desktop-web.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 13.*
 
 ## GraphQL for user interfaces
 
@@ -259,6 +311,10 @@ print("web:", resolve(["id", "total", "status", "eta", "invoice_url"]))
 
 GraphQL lets each client ask for exactly the data it needs from one schema, and federation spreads ownership of that schema across domain teams.
 
+![GraphQL for user interfaces](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-14-graphql-for-user-interfaces.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 14.*
+
 ## A hybrid approach
 
 Real systems mix these patterns. A company might run a page-based web frontend where each section belongs to a stream-aligned team, use widgets only on the busy product page, give each mobile app team a BFF, and expose a federated GraphQL graph for internal tools and partners. The choice can differ per channel and per area, as long as each part has a clear owner.
@@ -275,3 +331,7 @@ partners, tools  -                           federated GraphQL    domain teams (
 ```
 
 Mix frontend and aggregation patterns per channel and area, as long as each piece has a clear owning team and business logic stays in the services.
+
+![A hybrid approach](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces-15-a-hybrid-approach.png)
+
+*Source: [`diagrams/user-interfaces.drawio`](/content/15_Building_Microservices/14_User_Interfaces/diagrams/user-interfaces.drawio), page 15.*
