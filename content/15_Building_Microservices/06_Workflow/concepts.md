@@ -25,6 +25,10 @@ print(db.execute("select count(*) from tenant").fetchone())
 
 Inside one service and one database, ACID transactions make an operation all or nothing, so keep data that must change atomically together.
 
+![ACID transactions inside one service](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-1-acid-transactions-inside-one-service.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 1.*
+
 ## Still ACID, but lacking atomicity
 
 When a business operation spans two services, each service can still use ACID transactions on its own database, but nothing makes the two transactions atomic together. Onboarding a SaaS customer might create the tenant in the accounts service and start the subscription in the billing service. If billing fails after accounts has committed, you have a tenant with no subscription.
@@ -52,6 +56,10 @@ print(accounts.execute("select count(*) from tenant").fetchone(),
 
 Each service can be ACID on its own, but an operation spanning services has no shared atomicity and can be left half done.
 
+![Still ACID, but lacking atomicity](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-2-still-acid-but-lacking-atomicity.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 2.*
+
 ## Two-phase commit
 
 Two-phase commit (2PC) makes several participants commit atomically. A coordinator first asks every participant to prepare: each one does the work, writes it durably, holds its locks and votes yes or no. If all vote yes, the coordinator records the decision and tells everyone to commit; if any votes no, it tells everyone to abort. The X/Open XA standard implements 2PC across databases and message brokers, and PostgreSQL exposes it with `PREPARE TRANSACTION` and `COMMIT PREPARED`.
@@ -77,6 +85,10 @@ print(two_phase_commit({"accounts": True, "billing": True}, coordinator_crashes_
 
 Two-phase commit makes participants commit atomically by voting first, but a coordinator failure leaves them blocked and holding locks.
 
+![Two-phase commit](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-3-two-phase-commit.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 3.*
+
 ## Why to avoid distributed transactions between services
 
 Distributed transactions across microservices are usually a bad idea. They couple services in time: every participant must be up and responsive for any of them to commit. They hold locks across network round trips, so a slow participant slows everyone, and an in-doubt transaction can block rows for minutes. They need every participant's technology to support the same protocol, which rules out most HTTP APIs, many cloud services and most message brokers. And they expose each service's internal transactions to an outside coordinator, which breaks information hiding.
@@ -94,6 +106,10 @@ isolation between steps    yes                        no; intermediate states vi
 ```
 
 Avoid distributed transactions between independently owned services, because they couple availability, hold locks across the network and break encapsulation.
+
+![Why to avoid distributed transactions between services](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-4-why-to-avoid-distributed-transactions-between.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 4.*
 
 ## Sagas
 
@@ -123,6 +139,10 @@ print(run_saga(fail_at="start subscription"), log)
 
 A saga runs a business process as a series of local transactions and undoes completed steps with compensating actions when a later step fails.
 
+![Sagas](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-5-sagas.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 5.*
+
 ## Saga rollbacks and compensating actions
 
 Saga rollback is not a database rollback. The earlier steps have committed and may already be visible, so you cannot make them disappear; you can only perform a new action that semantically reverses them. Refund a charge rather than "uncharge" it. Send an apology email rather than unsend the confirmation. Mark a tenant as `CANCELLED` and keep the record for audit rather than delete it.
@@ -143,6 +163,10 @@ print(refund("pay-91"), "|", refund("pay-91"))  # retried after a time-out
 ```
 
 Saga rollback means running new, idempotent compensating actions that semantically undo committed steps, and some steps can only be mitigated.
+
+![Saga rollbacks and compensating actions](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-6-saga-rollbacks-and-compensating-actions.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 6.*
 
 ## Reordering steps to reduce rollbacks
 
@@ -170,6 +194,10 @@ print(expected_undo_cost(naive), expected_undo_cost(better))
 
 Order saga steps so that likely failures happen early and hard-to-undo actions happen last, often using reserve-then-confirm.
 
+![Reordering steps to reduce rollbacks](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-7-reordering-steps-to-reduce-rollbacks.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 7.*
+
 ## Mixing fail-backward and fail-forward
 
 Not every failure should trigger a rollback. Fail-backward means compensating completed steps, ending the saga in a state equivalent to "it never happened". Fail-forward means continuing toward completion despite a problem: retrying the failed step, taking an alternative path, or flagging it for a human. Once a customer has paid and the order is confirmed, a failed "send confirmation email" step should be retried, not cause a refund.
@@ -192,6 +220,10 @@ for s in ("authorize card", "book courier", "email receipt"):
 ```
 
 Real sagas roll back failures before a pivot step and roll forward with retries or manual handling after it.
+
+![Mixing fail-backward and fail-forward](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-8-mixing-fail-backward-and-fail-forward.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 8.*
 
 ## Orchestrated sagas
 
@@ -221,6 +253,10 @@ print(OnboardingOrchestrator([("accounts", ok), ("billing", lambda t: False)]).r
 
 An orchestrated saga puts one component in charge of sequencing and compensation, giving clear visibility at the cost of central knowledge of every participant.
 
+![Orchestrated sagas](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-9-orchestrated-sagas.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 9.*
+
 ## Choreographed sagas
 
 In a choreographed saga, there is no central coordinator. Each service listens for events and reacts by doing its part and publishing a new event. Accounts publishes `TenantCreated`; platform hears it, provisions a database and publishes `DatabaseProvisioned`; billing hears that and starts the subscription. Failures are events too: `SubscriptionFailed` makes platform and accounts run their compensations.
@@ -246,6 +282,10 @@ print([e for s, e in trail if s == "saga-7"])
 ```
 
 A choreographed saga lets each service react to events without a coordinator, which keeps coupling low but spreads the process across many services.
+
+![Choreographed sagas](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-10-choreographed-sagas.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 10.*
 
 ## BPM tools and durable workflow engines
 
@@ -274,6 +314,10 @@ class Onboarding:
 
 BPM tools model processes graphically, while durable workflow engines such as Temporal keep sagas in code and persist their progress through crashes.
 
+![BPM tools and durable workflow engines](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-11-bpm-tools-and-durable-workflow-engines.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 11.*
+
 ## Sagas versus distributed transactions
 
 Sagas and distributed transactions solve different problems. A distributed transaction gives atomicity and isolation across participants, at the cost of locks, availability and tight coupling. A saga gives neither: intermediate states are visible, and failures are handled by compensation, not by rollback. What it gives instead is availability, loose coupling and the ability to model long-running processes that last minutes or days, which no lock-based protocol can.
@@ -290,3 +334,7 @@ step cannot be undone?                   put it after the pivot and fail forward
 ```
 
 Sagas trade the atomicity and isolation of distributed transactions for availability and loose coupling, and they make failure handling an explicit part of the business process.
+
+![Sagas versus distributed transactions](/content/15_Building_Microservices/06_Workflow/diagrams/workflow-12-sagas-versus-distributed-transactions.png)
+
+*Source: [`diagrams/workflow.drawio`](/content/15_Building_Microservices/06_Workflow/diagrams/workflow.drawio), page 12.*
