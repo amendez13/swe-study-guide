@@ -16,6 +16,10 @@ plan is followed by builders           decisions made with the teams that build
 
 The building metaphor suggests fixed up-front plans, but software architecture is a continuous activity that keeps a changing system able to change.
 
+![What's in a name: the architect's role](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-1-what-s-in-a-name-the-architect-s-role.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 1.*
+
 ## What is software architecture?
 
 There is no single accepted definition. A useful one: software architecture is the set of decisions that are hard to change later, and that shape how the system is built, operated and evolved. For microservices, those include where service boundaries are, how services communicate, how data is owned, what every service must provide to be operable, and the technology and platform choices that many services depend on.
@@ -32,6 +36,10 @@ print("needs architectural attention:", architectural)
 ```
 
 Software architecture is the set of decisions that are expensive to reverse and the shared understanding of them, so focus design effort where change is costly.
+
+![What is software architecture?](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-2-what-is-software-architecture.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 2.*
 
 ## Making change possible
 
@@ -53,6 +61,10 @@ for name, door, blast in options:
 
 Keep the system changeable by making likely changes cheap and decisions reversible where possible, and take more care with the few that are not.
 
+![Making change possible](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-3-making-change-possible.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 3.*
+
 ## An evolutionary vision for the architect
 
 An evolutionary architect accepts that the system will change in ways nobody can plan and works to guide that change rather than control it. Instead of designing every service, they set direction and constraints: the goals the system serves, the principles teams follow, the rules every service must meet, and the platform that makes the right thing easy. Within those, teams decide for themselves how their services work.
@@ -69,6 +81,10 @@ platform and paved road                      release timing and testing approach
 ```
 
 An evolutionary architect guides change by setting goals, principles, standards and platforms, and leaves decisions inside each service to its team.
+
+![An evolutionary vision for the architect](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-4-an-evolutionary-vision-for-the-architect.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 4.*
 
 ## Defining system boundaries
 
@@ -91,6 +107,10 @@ print("boundary to review:", max(pairs, key=pairs.get), pairs[max(pairs, key=pai
 
 Concentrate architectural attention on boundaries between services, teams and the outside world, where decisions are expensive and affect many people.
 
+![Defining system boundaries](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-5-defining-system-boundaries.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 5.*
+
 ## A social construct and habitability
 
 Architecture is a social construct: it exists in the agreements, understanding and habits of the people who build the system, as much as in the code. A principle nobody knows about has no effect; a convention everyone follows is part of the architecture even if it was never written down. So much of the architect's work is social: explaining the reasoning behind decisions, listening to teams, building agreement, and noticing when practice has drifted from what was intended.
@@ -108,6 +128,10 @@ print("habitability priorities:", worst)
 
 Architecture lives in people's shared understanding, so explain decisions and keep the system habitable for the developers who work in it every day.
 
+![A social construct and habitability](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-6-a-social-construct-and-habitability.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 6.*
+
 ## Strategic goals, principles and practices
 
 A principled approach links technical decisions to what the organization is trying to achieve. Strategic goals come from the business: expand into three new countries next year, cut onboarding time for customers, reduce infrastructure cost by 20%. The architect usually does not set them but must understand them. Principles are rules that guide decisions toward those goals, such as "each service owns its data", "prefer managed services over self-hosted", or "every interface must be backward compatible for 90 days". Keep the list short, fewer than about ten, so people remember them.
@@ -123,6 +147,10 @@ cut infra cost 20%                prefer managed and autoscaled           Cloud 
 ```
 
 Link practices to principles and principles to strategic goals, so every technical rule has a visible reason that teams can understand and improve on.
+
+![Strategic goals, principles and practices](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-7-strategic-goals-principles-and-practices.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 7.*
 
 ## A real-world example of principles and practices
 
@@ -140,6 +168,10 @@ governance   peer service assessments at key stages
 ```
 
 The UK Government Digital Service shows principles and practices working at scale: a short standard, shared components and platforms, and peer assessment.
+
+![A real-world example of principles and practices](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-8-a-real-world-example-of-principles-and-practices.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 8.*
 
 ## Guiding an evolutionary architecture
 
@@ -162,6 +194,10 @@ print("PASS" if not violations else f"FAIL: {violations}")
 
 Guide an evolving architecture with automated fitness functions that check its key properties and with short decision records that explain why choices were made.
 
+![Guiding an evolutionary architecture](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-9-guiding-an-evolutionary-architecture.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 9.*
+
 ## Architecture in a stream-aligned organization
 
 In an organization of autonomous, stream-aligned teams, a central architecture group that makes every decision becomes a bottleneck and loses touch with the code. Architecture still matters, but it is distributed. Each team makes architectural decisions for its own services; the architect, or a small group of senior engineers, focuses on cross-team concerns and helps teams make good decisions rather than making decisions for them.
@@ -179,6 +215,10 @@ company-wide auth protocol                 architecture group      RFC with wide
 
 In stream-aligned organizations, teams make their own architectural decisions through advice processes and ADRs, while architects focus on cross-team concerns and coaching.
 
+![Architecture in a stream-aligned organization](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-10-architecture-in-a-stream-aligned-organization.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 10.*
+
 ## Building a team
 
 An architect's influence scales through people. One person cannot review every design or answer every question, so a large part of the job is growing others: helping engineers in each team learn to make good architectural decisions, understand trade-offs and see the system-wide effects of their choices. Over time, each team should have people who think architecturally, and the architect becomes a coach and connector more than a decision-maker.
@@ -194,6 +234,10 @@ print(f"decisions led by teams: {team_share:.0%} (goal: most of them)")
 ```
 
 An architect's reach depends on growing others, so coach engineers to make good design decisions until most decisions are led by the teams themselves.
+
+![Building a team](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-11-building-a-team.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 11.*
 
 ## The required standard: monitoring and interfaces
 
@@ -214,6 +258,10 @@ for svc, has in services.items():
 
 Every service must meet a short required standard for monitoring and interfaces, so the whole system stays operable and understandable.
 
+![The required standard: monitoring and interfaces](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-12-the-required-standard-monitoring-and-interfaces.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 12.*
+
 ## Architectural safety
 
 The third part of the required standard is architectural safety: each service must protect the system from itself and from its dependencies. One badly behaved service should not be able to take down others. That means every service sets time-outs on outbound calls, uses circuit breakers or equivalent protection for critical dependencies, limits its own concurrency and resource use, handles bad input without crashing, and returns errors in a consistent, meaningful way.
@@ -231,6 +279,10 @@ print("unsafe calls:", unsafe)
 ```
 
 Architectural safety requires every service to protect the system with time-outs, circuit breakers, resource limits and fail-fast behavior, as a non-negotiable standard.
+
+![Architectural safety](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-13-architectural-safety.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 13.*
 
 ## Governance, exemplars and tailored templates
 
@@ -251,6 +303,10 @@ orders/
 
 Govern through exemplars and thin service templates that build the standard in, keeping them optional enough that they do not become a coupling framework.
 
+![Governance, exemplars and tailored templates](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-14-governance-exemplars-and-tailored-templates.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 14.*
+
 ## The paved road at scale
 
 The paved road (topic 15) is how governance scales across many teams: the supported, easy way to build, deploy and run services, provided by the platform. At scale, make the paved road clearly better than the alternatives: faster to start, with security, observability and compliance built in, and with support from the platform team. Teams then choose it because it saves them work, not because they are told to.
@@ -269,6 +325,10 @@ for k, n in services.items():
 ```
 
 At scale, the paved road should win adoption by being easier and safer, evolve from team feedback, and leave room to step off with clear responsibilities.
+
+![The paved road at scale](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-15-the-paved-road-at-scale.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 15.*
 
 ## Technical debt and exception handling
 
@@ -290,3 +350,7 @@ print("rules to revisit:", [r for r, n in by_rule.items() if n >= 3])
 ```
 
 Make technical debt and exceptions to principles visible, review them regularly, and treat many exceptions to one rule as a sign the rule should change.
+
+![Technical debt and exception handling](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect-16-technical-debt-and-exception-handling.png)
+
+*Source: [`diagrams/evolutionary-architect.drawio`](/content/15_Building_Microservices/16_The_Evolutionary_Architect/diagrams/evolutionary-architect.drawio), page 16.*
