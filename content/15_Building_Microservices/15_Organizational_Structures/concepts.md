@@ -20,6 +20,10 @@ for org, steps in release_steps.items():
 
 Independent services pay off only when the teams that own them can decide, change and deploy without routine approvals from other groups.
 
+![Loosely coupled organizations](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-1-loosely-coupled-organizations.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 1.*
+
 ## Conway's law
 
 Melvin Conway observed in 1968 that organizations which design systems tend to produce designs that copy their own communication structures. If three teams build a compiler, you tend to get a three-pass compiler. The reason is practical: interfaces between components require communication between the people who build them, so component boundaries settle where communication boundaries already are, and components owned by one group become tightly integrated because communication inside a group is cheap.
@@ -38,6 +42,10 @@ print("a feature crosses", len(teams), "teams and", len(layers), "components")
 
 Conway's law says system structure follows the organization's communication structure, so team design is also architecture design.
 
+![Conway's law](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-2-conway-s-law.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 2.*
+
 ## Evidence for Conway's law
 
 There is research behind the idea. A study from Harvard Business School by Alan MacCormack, John Rusnak and Carliss Baldwin compared pairs of similar products built by loosely coupled organizations (open-source projects with distributed contributors) and tightly coupled ones (commercial teams in one company), and found the loosely coupled organizations produced more modular code, a result called the mirroring hypothesis. A 2008 Microsoft Research study of Windows Vista (Nagappan, Murphy and Basili) found that metrics about organizational structure, such as how many engineers and how many organizational units touched a component, predicted its failure-proneness better than traditional code metrics did.
@@ -53,6 +61,10 @@ Amazon (2006 interview, Vogels)      small teams that build and run their own se
 ```
 
 Studies of open-source versus commercial projects and of Windows Vista, plus practice at companies such as Amazon, support the link between organization and system structure.
+
+![Evidence for Conway's law](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-3-evidence-for-conway-s-law.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 3.*
 
 ## Team size
 
@@ -72,6 +84,10 @@ for size in (5, 9, 15, 30):
 
 Keep teams small, around 5 to 9 people, because communication paths grow with the square of team size, and give each team only as many services as it can understand.
 
+![Team size](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-4-team-size.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 4.*
+
 ## Small teams in a large organization
 
 Large organizations cannot simply be one big team, so they are built from many small ones. The question is how those teams relate. If teams are organized by technical layer, every feature needs several of them; if they are organized around business capabilities, each can deliver most features alone. *Team Topologies* names four team types that help: stream-aligned teams own a flow of business change end to end; platform teams provide internal services that reduce others' load; enabling teams coach and help other teams adopt new skills; complicated-subsystem teams own parts that need deep specialist knowledge, such as a video codec or a pricing engine.
@@ -88,6 +104,10 @@ complicated-subsystem  deep specialist component                fraud model, cod
 ```
 
 Large organizations are made of small teams, ideally stream-aligned ones supported by platform, enabling and specialist teams, clustered by business area.
+
+![Small teams in a large organization](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-5-small-teams-in-a-large-organization.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 5.*
 
 ## On autonomy
 
@@ -110,6 +130,10 @@ for decision, owner in decisions.items():
 
 Give teams autonomy over their services within clear organizational limits, and back it with the skills and platforms they need to use it.
 
+![On autonomy](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-6-on-autonomy.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 6.*
+
 ## Strong ownership
 
 In strong ownership, a service belongs to one team, and that team makes or approves every change to it. Other teams who need a change ask the owner, or submit a change that the owner reviews and merges. The owner is responsible for the service's quality, roadmap and operation, including being on call for it.
@@ -127,6 +151,10 @@ print("merge directly" if change["author"] == owner else f"open PR for {owner} t
 
 Strong ownership gives each service one team that decides, reviews every change and runs it in production, which brings clarity at the risk of bottlenecks.
 
+![Strong ownership](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-7-strong-ownership.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 7.*
+
 ## Collective ownership and balancing models
 
 In collective ownership, any team can change any service, usually with lighter-weight review. It removes owner bottlenecks and can work well for small organizations where everyone knows the whole system, or inside one team that owns several services. At larger scale it erodes: nobody feels responsible for any one service's design, standards drift, and services accumulate changes from people who will not support them in production, which pulls the system toward a big ball of mud.
@@ -142,6 +170,10 @@ others need change  internal open source PRs   owner reviews, contributor does t
 ```
 
 Use collective ownership inside a team and strong team ownership across the organization, with contributions by pull request to balance speed and responsibility.
+
+![Collective ownership and balancing models](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-8-collective-ownership-and-balancing-models.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 8.*
 
 ## Enabling teams and communities of practice
 
@@ -160,6 +192,10 @@ print(f"{community['name']}: {sum(community['members'].values())} people from "
 
 Enabling teams coach other teams until they are self-sufficient, and communities of practice spread knowledge and shared standards across teams without central control.
 
+![Enabling teams and communities of practice](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-9-enabling-teams-and-communities-of-practice.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 9.*
+
 ## The platform team and the paved road
 
 A platform team builds and runs internal products that make it easier for stream-aligned teams to deliver: a deployment pipeline template, a Kubernetes environment, observability tooling, a service template, secrets management. Treat the platform as a product: its customers are internal teams, adoption should be earned by being useful, and it needs a roadmap, documentation and feedback channels. Self-service is the goal: a team should create a new service with pipeline, dashboards and alerts in minutes, without opening tickets.
@@ -176,6 +212,10 @@ print(f"{service['name']}: off the paved road for {off_road}; team supports that
 ```
 
 A platform team provides self-service internal products as a paved road that makes the right way easy, without becoming a gatekeeper.
+
+![The platform team and the paved road](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-10-the-platform-team-and-the-paved-road.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 10.*
 
 ## Shared microservices
 
@@ -194,6 +234,10 @@ for svc, by_team in commits_by_team.items():
 
 Services shared by several teams usually signal a hard-to-split concept, a wrong boundary or an overloaded owner, and each cause needs a different fix.
 
+![Shared microservices](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-11-shared-microservices.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 11.*
+
 ## Internal open source
 
 Internal open source applies open-source practices inside a company: any engineer can propose a change to any service by pull request, while a small set of core committers, usually the owning team, review, guide and merge changes. Contributors do the work they need; owners keep the design coherent. It turns an owner bottleneck into a review task.
@@ -209,6 +253,10 @@ CONTRIBUTING.md (illustrative)
 ```
 
 Internal open source lets any team contribute changes by pull request while the owning team's core committers review and keep the service coherent.
+
+![Internal open source](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-12-internal-open-source.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 12.*
 
 ## Pluggable, modular microservices
 
@@ -237,6 +285,10 @@ print({c: rule(10_000) for c, rule in TaxRules.registry.items()})
 
 Services with many variations can change owner, run per-variant instances, or expose plug-in points so other teams contribute modules without editing the core.
 
+![Pluggable, modular microservices](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-13-pluggable-modular-microservices.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 13.*
+
 ## Change reviews
 
 Code review catches defects, spreads knowledge and keeps services consistent, but it can also slow delivery badly. Reviews can be synchronous, with reviewer and author together (pair review or pair programming), or asynchronous, through pull requests. Asynchronous review fits distributed teams but adds waiting: a change can sit for a day before anyone looks, then bounce back and forth. Long waits encourage larger pull requests, which are harder to review, which causes longer waits.
@@ -255,6 +307,10 @@ for size in ("small", "large"):
 
 Keep change reviews small and prompt, and use pair or ensemble programming to review as you go, because review waiting time can dominate lead time.
 
+![Change reviews](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-14-change-reviews.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 14.*
+
 ## The orphaned service
 
 An orphaned service is one that nobody owns any more: the team that built it was reorganized, people left, and the service keeps running, quietly, until something breaks. Then nobody knows how it works, how to deploy it, or whom to page. Orphans are common in organizations with many services, especially stable ones that rarely need changes.
@@ -272,6 +328,10 @@ print("orphaned services:", orphans)
 
 An orphaned service has no owning team, so record ownership in a catalog, audit it automatically and reassign, merge or retire services when teams change.
 
+![The orphaned service](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-15-the-orphaned-service.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 15.*
+
 ## Learning from published case studies
 
 The chapter this topic follows includes a case study of realestate.com.au, an Australian property-listings company, and how its organization and architecture evolved together. This course does not retell it. The general lesson from such stories, which you can check against any company's public engineering writing, is that architecture and organization co-evolve: as the business adds lines of business, teams are created around them, and the system is reshaped so each team can own its part.
@@ -288,6 +348,10 @@ what changed over time, and why?         structure adapted as the business grew
 ```
 
 Organizational case studies show architecture and teams evolving together, and are useful as patterns to test against your own context, not as templates.
+
+![Learning from published case studies](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-16-learning-from-published-case-studies.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 16.*
 
 ## Geographical distribution
 
@@ -308,6 +372,10 @@ print("Berlin / Bangalore (3.5-11.5 UTC):", overlap_hours(8, 16, 3.5, 11.5), "h"
 
 Distance and time zones raise communication cost, so give each location whole services and connect locations through deliberate interfaces and written decisions.
 
+![Geographical distribution](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-17-geographical-distribution.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 17.*
+
 ## Conway's law in reverse and the people
 
 If organization shapes architecture, you can also change the organization to get the architecture you want: the "inverse Conway maneuver", a term popularized by Thoughtworks around 2015. To move from a layered system to domain services, create teams around the domains first, and the system tends to follow. The reverse also holds weakly: an architecture with clear service boundaries makes it easier to form teams around them. Reorganizations are disruptive, though, so make them for a clear goal and expect a transition period.
@@ -323,3 +391,7 @@ specialist pricing engine      complicated-subsystem team for pricing
 ```
 
 You can change team structure to steer the architecture, but any such change succeeds only if the people involved are supported, trained and brought along.
+
+![Conway's law in reverse and the people](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures-18-conway-s-law-in-reverse-and-the-people.png)
+
+*Source: [`diagrams/organizational-structures.drawio`](/content/15_Building_Microservices/15_Organizational_Structures/diagrams/organizational-structures.drawio), page 18.*
