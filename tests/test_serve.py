@@ -222,7 +222,7 @@ def test_microservices_course_exposes_chapters_in_book_order() -> None:
 
     assert tech["title"] == "Building Microservices"
     assert tech["hasTechnologyConcepts"] is True
-    assert [(topic["dir"], topic["group"]) for topic in topics] == list(MICROSERVICES_TOPICS[: len(topics)])
+    assert [(topic["dir"], topic["group"]) for topic in topics] == list(MICROSERVICES_TOPICS)
     assert all(topic["notesFile"] == "notes.md" and topic["hasConcepts"] and topic["hasDrills"] for topic in topics)
 
     root = Path(__file__).resolve().parent.parent / "content" / MICROSERVICES_DIR
@@ -243,8 +243,6 @@ def test_microservices_cards_and_drills_link_to_real_cards() -> None:
     for path in files:
         for tech_dir, topic_dir, slug in link.findall(path.read_text(encoding="utf-8")):
             topic_path = root / tech_dir / topic_dir
-            if path.name == "technology_concepts.md" and tech_dir == MICROSERVICES_DIR and not slug:
-                continue  # the course plan lists every chapter, including ones not written yet
             assert topic_path.is_dir(), f"{path.name}: missing topic {tech_dir}/{topic_dir}"
             if slug:
                 titles = concept_titles((topic_path / "concepts.md").read_text(encoding="utf-8"))
