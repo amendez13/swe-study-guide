@@ -231,7 +231,12 @@ def test_microservices_course_exposes_chapters_in_book_order() -> None:
         drills = (root / topic["dir"] / "drills.md").read_text(encoding="utf-8")
         assert 8 <= len(concept_titles(concepts)) <= 18, topic["dir"]
         assert 6 <= drills.count("\n## ") <= 9, topic["dir"]
-        assert "![" not in concepts and "![" not in drills, topic["dir"]
+        assert "![" not in drills, topic["dir"]
+        images = re.findall(r"!\[[^\]]*\]\(/content/([^)]+\.png)\)", concepts)
+        sources = re.findall(r"\]\(/content/([^)]+\.drawio)\)", concepts)
+        assert len(images) == len(sources), topic["dir"]
+        for path in images + sources:
+            assert (root.parent / path).is_file(), path
 
 
 def test_microservices_cards_and_drills_link_to_real_cards() -> None:

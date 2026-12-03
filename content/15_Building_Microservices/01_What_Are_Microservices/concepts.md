@@ -17,6 +17,10 @@ heavy WS-* standards (SOAP)        HTTP/JSON, gRPC, events
 
 Microservices are SOA done with independent deployability, owned data and smart endpoints as the non-negotiable rules.
 
+![Microservices at a glance](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-1-microservices-at-a-glance.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 1.*
+
 ## Independent deployability
 
 Independent deployability means you can release a new version of one service into production without releasing anything else. It is the property everything else in this course protects. If two services must always ship together, they are effectively one service with a network call in the middle. To keep it, interfaces must change in backward-compatible ways: add fields, never rename or remove them without a migration period, and let old and new clients coexist.
@@ -38,6 +42,10 @@ print(old_client(v2_response))
 ```
 
 A service is independently deployable when it can ship alone because its changes keep existing consumers working.
+
+![Independent deployability](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-2-independent-deployability.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 2.*
 
 ## Modeled around a business domain
 
@@ -61,6 +69,10 @@ for name, svc in features.items():
 ```
 
 Model services around business capabilities so that most changes touch one service and one team.
+
+![Modeled around a business domain](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-3-modeled-around-a-business-domain.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 3.*
 
 ## Owning their own state
 
@@ -86,6 +98,10 @@ print(get_customer(1))
 
 A microservice owns its data and shares it only through an interface it controls, never through its tables.
 
+![Owning their own state](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-4-owning-their-own-state.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 4.*
+
 ## Size and flexibility
 
 There is no correct size for a microservice. Line counts and "two-pizza" rules are weak proxies. Better heuristics: one team can own it and understand it fully; it can be rewritten in a few weeks if needed; it has one clear reason to change. What matters more than size is how many services you can operate. Ten services with good automation are easier than three with manual deploys. Start with fewer, larger services and split when a clear reason appears; splitting later is cheaper than merging.
@@ -106,6 +122,10 @@ print(services_you_can_run(28, deploy_automated=True, tracing=True))
 ```
 
 Size a microservice by ownership and reason to change, and grow the number of services only as fast as your automation allows.
+
+![Size and flexibility](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-5-size-and-flexibility.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 5.*
 
 ## Alignment of architecture and organization
 
@@ -130,6 +150,10 @@ for service, teams in sorted(owners.items()):
 
 Align each service with one team that owns it end to end, because the system will drift toward the shape of the organization.
 
+![Alignment of architecture and organization](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-6-alignment-of-architecture-and-organization.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 6.*
+
 ## Single-process and modular monoliths
 
 A monolith is a system deployed as one unit. The most common kind is the single-process monolith: one codebase, one deployable (a JAR, a Docker image, a Rails app), usually one database. A modular monolith keeps the single deployable but divides the code into modules with explicit boundaries and public interfaces, often with separate schemas per module. Shopify's large Rails monolith, split into components with enforced boundaries (their open-source Packwerk tool checks them), is a well-known example.
@@ -148,6 +172,10 @@ for module, used in imports.items():
 ```
 
 A modular monolith keeps one deployable but enforces module boundaries, giving clean design without distributed-system costs.
+
+![Single-process and modular monoliths](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-7-single-process-and-modular-monoliths.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 7.*
 
 ## The distributed monolith
 
@@ -171,6 +199,10 @@ print({pair: n for pair, n in together.items() if n == 3})
 
 A distributed monolith is a set of services that must ship together, paying the costs of distribution without its benefits.
 
+![The distributed monolith](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-8-the-distributed-monolith.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 8.*
+
 ## Delivery contention and the advantages of monoliths
 
 Delivery contention is what happens when many people change the same deployable. Merge conflicts pile up, one broken test blocks everyone, and teams queue for a release slot. With 10 developers this is barely noticeable; with 150 it can dominate the working week. Microservices reduce contention by giving each team its own unit of release. A modular monolith with good ownership rules reduces it too, but never eliminates the shared release.
@@ -189,6 +221,10 @@ print(weekly_blocked_hours(10), weekly_blocked_hours(150), weekly_blocked_hours(
 ```
 
 Monoliths are simpler to build, test and operate; split them when delivery contention or uneven scaling becomes the bigger cost.
+
+![Delivery contention and the advantages of monoliths](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-9-delivery-contention-and-the-advantages-of.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 9.*
 
 ## Log aggregation and distributed tracing
 
@@ -215,6 +251,10 @@ for rec in map(json.loads, lines):
 ```
 
 Aggregated, structured logs and distributed traces keyed by a shared ID are what make a multi-service request debuggable.
+
+![Log aggregation and distributed tracing](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-10-log-aggregation-and-distributed-tracing.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 10.*
 
 ## Containers and Kubernetes
 
@@ -244,6 +284,10 @@ spec:
 
 Containers make services portable and cheap to run side by side, and an orchestrator such as Kubernetes keeps many of them running as declared.
 
+![Containers and Kubernetes](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-11-containers-and-kubernetes.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 11.*
+
 ## Streaming, public cloud and serverless
 
 Event streaming platforms such as Apache Kafka, Amazon Kinesis and Redpanda let services publish facts ("order placed") to a durable, replayable log that any number of other services can consume at their own pace. That supports loosely coupled, event-driven designs and makes it practical to keep read-only copies of another service's data. Public clouds remove most of the undifferentiated work: managed databases, queues, load balancers and Kubernetes control planes can be created in minutes through an API.
@@ -263,6 +307,10 @@ print(f"${total:.2f} per month")
 ```
 
 Streaming platforms, managed cloud services and serverless functions lower the cost of running and connecting many small services.
+
+![Streaming, public cloud and serverless](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-12-streaming-public-cloud-and-serverless.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 12.*
 
 ## Benefits: technology choice, robustness and scaling
 
@@ -284,6 +332,10 @@ for svc, rps in load_rps.items():
 
 Microservices let you choose technology, contain failures and scale each part separately, but each benefit needs deliberate engineering to appear.
 
+![Benefits: technology choice, robustness and scaling](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-13-benefits-technology-choice-robustness-and.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 13.*
+
 ## Benefits: deployment, team alignment and composability
 
 Small units of deployment reduce risk. A release that changes one service with 200 changed lines is easier to test, observe and roll back than a monolith release containing three weeks of work from ten teams. Teams that deploy small changes often tend to have lower change-failure rates and faster recovery; this is one of the main findings of the DORA research on software delivery performance.
@@ -304,6 +356,10 @@ for unit, per_week, lines, rollback in releases:
 
 Small, independent releases, team ownership and reusable capabilities are the delivery benefits microservices are usually adopted for.
 
+![Benefits: deployment, team alignment and composability](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-14-benefits-deployment-team-alignment-and.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 14.*
+
 ## Pain points: developer experience, technology overload and cost
 
 Developer experience suffers first. Running 30 services, their databases and a broker on one laptop is slow or impossible, so teams need stubs, shared dev environments or remote clusters with tools such as Tilt, Skaffold or Telepresence. Debugging spans processes. Onboarding takes longer because the system no longer fits in one IDE window.
@@ -323,6 +379,10 @@ for item in monolith:
 ```
 
 Microservices make local development harder, invite tool sprawl and raise infrastructure and learning costs, which must be justified by delivery gains.
+
+![Pain points: developer experience, technology overload and cost](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-15-pain-points-developer-experience-technology.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 15.*
 
 ## Pain points: reporting, monitoring and security
 
@@ -346,6 +406,10 @@ print(warehouse.execute("""select country, sum(cents) from orders join customers
 
 Reporting, troubleshooting and security all get harder when data and traffic are spread out, and each needs its own pipeline or control.
 
+![Pain points: reporting, monitoring and security](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-16-pain-points-reporting-monitoring-and-security.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 16.*
+
 ## Pain points: testing, latency and data consistency
 
 End-to-end tests across many services are slow, flaky and hard to own (topic 9 covers better options such as contract tests). Latency grows because in-process calls that took nanoseconds become network calls that take milliseconds, and tail latency compounds: if each of 10 sequential downstream calls is slow 1% of the time, about 1 in 10 user requests will hit at least one slow call. Serialization, TLS and proxies add more.
@@ -364,6 +428,10 @@ for calls in (1, 5, 10, 30):
 ```
 
 Microservices make testing harder, add network latency that compounds in the tail, and replace database transactions with explicit consistency design.
+
+![Pain points: testing, latency and data consistency](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-17-pain-points-testing-latency-and-data-consistency.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 17.*
 
 ## Should you use microservices?
 
@@ -387,3 +455,7 @@ print(recommend(12, True, True, False))
 ```
 
 Choose microservices when independent delivery by many teams or uneven scaling needs outweigh the cost of distribution, and get there in small steps.
+
+![Should you use microservices?](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices-18-should-you-use-microservices.png)
+
+*Source: [`diagrams/what-are-microservices.drawio`](/content/15_Building_Microservices/01_What_Are_Microservices/diagrams/what-are-microservices.drawio), page 18.*
