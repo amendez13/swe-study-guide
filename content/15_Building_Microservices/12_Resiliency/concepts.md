@@ -17,6 +17,10 @@ sustained adaptability    do we keep learning over years?          blameless rev
 
 Resiliency covers robustness to expected failures, rebound after them, coping with surprises and adapting over time, and the last two depend mostly on people.
 
+![What resiliency means](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-1-what-resiliency-means.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 1.*
+
 ## Failure is everywhere
 
 At scale, failure is a constant, not an exception. Disks fail, machines lose power, networks drop or delay packets, deployments introduce bugs, certificates expire, dependencies slow down, and cloud regions have outages: AWS's us-east-1 region had a major disruption in December 2021, and an S3 outage in 2017 took down many websites. With 1,000 instances, a machine failing somewhere in the fleet every day is normal.
@@ -36,6 +40,10 @@ print(f"per year: {disks * disk_afr:.0f}")
 
 At scale something is always failing, so design every interaction for failure and make recovery routine instead of trying to prevent every fault.
 
+![Failure is everywhere](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-2-failure-is-everywhere.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 2.*
+
 ## How much is too much
 
 Resilience has a cost, so decide how much each service needs. Write down cross-functional requirements per service: acceptable response time (as percentiles under a stated load), availability target, and data durability. A payment authorization service might need 99.99% availability and p99 under 300 ms; an internal reporting service might be fine at 99.5% and minutes of delay. Those numbers come from the business impact of failure, not from engineering pride.
@@ -54,6 +62,10 @@ for name, (availability, p99_ms) in services.items():
 ```
 
 Set availability, latency and durability targets per service from the business cost of failure, and invest in resilience accordingly.
+
+![How much is too much](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-3-how-much-is-too-much.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 3.*
 
 ## Degrading functionality
 
@@ -78,6 +90,10 @@ print(product_page("A1", {"pricing": lambda s: 1299, "reviews": lambda s: [5, 4]
 ```
 
 Classify each dependency as critical or optional and give optional ones a fallback, so a failure removes a feature instead of the whole page.
+
+![Degrading functionality](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-4-degrading-functionality.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 4.*
 
 ## Time-outs
 
@@ -107,6 +123,10 @@ print(call(100, deadline), "|", call(400, deadline), "|", call(50, deadline))
 
 Put a time-out on every remote call, choose it from measured latency, and propagate an overall deadline so no hop works on an abandoned request.
 
+![Time-outs](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-5-time-outs.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 5.*
+
 ## Retries
 
 Many failures are transient: a dropped connection, a pod being replaced, a brief overload. Retrying such calls often succeeds. But retries must be controlled. Only retry operations that are safe to repeat (idempotent, or protected by an idempotency key) and errors that might be transient (time-outs, 503, 429, connection resets), not 400s. Wait between attempts with exponential backoff and random jitter, so thousands of clients do not retry in lockstep and hammer a recovering service. AWS's architecture guidance recommends full jitter: a random wait between zero and the exponential cap.
@@ -129,6 +149,10 @@ print("calls to the bottom service per user request:", attempts_per_layer ** lay
 ```
 
 Retry only safe operations on transient errors, with capped attempts, exponential backoff and jitter, and at one layer, to avoid retry storms.
+
+![Retries](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-6-retries.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 6.*
 
 ## Bulkheads
 
@@ -154,6 +178,10 @@ print(try_call("pricing"))                         # unaffected by the slow depe
 ```
 
 Bulkheads give each dependency or workload its own bounded resources, so exhaustion in one place cannot drain capacity needed elsewhere.
+
+![Bulkheads](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-7-bulkheads.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 7.*
 
 ## Circuit breakers
 
@@ -188,6 +216,10 @@ print([cb.call(broken, t) for t in range(4)], cb.call(lambda: "ok", now=6), cb.s
 
 A circuit breaker opens after repeated failures so callers fail fast and use fallbacks, then probes in half-open state before closing again.
 
+![Circuit breakers](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-8-circuit-breakers.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 8.*
+
 ## Isolation and redundancy
 
 Isolation means one service's problems do not leak into another's runtime. Separate processes, containers with resource limits, separate databases and separate hosts all reduce the chance that a memory leak, a full disk or a noisy query in one service affects others. Asynchronous communication isolates in time: a consumer that is down does not stop the producer. The more isolated services are, the less coordination is needed when one of them fails, at the cost of more infrastructure to run.
@@ -207,6 +239,10 @@ print("3 instances on one host (correlated): ~99.0000%")
 ```
 
 Isolate services so failures stay local, and add redundancy only where copies fail independently, because correlated copies give no real protection.
+
+![Isolation and redundancy](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-9-isolation-and-redundancy.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 9.*
 
 ## Middleware
 
@@ -232,6 +268,10 @@ print("broker down, kept for retry:" if not broker_up else "sent:", pending)
 ```
 
 Brokers decouple services in time and absorb spikes, but they are shared dependencies that need their own redundancy and an outbox to avoid losing messages.
+
+![Middleware](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-10-middleware.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 10.*
 
 ## Idempotency
 
@@ -262,6 +302,10 @@ print(award("c1", 10, "order-17"), award("c1", 10, "order-17"), db.execute("sele
 
 Make repeated requests harmless with naturally idempotent operations or idempotency keys stored alongside the change, so retries and redeliveries are safe.
 
+![Idempotency](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-11-idempotency.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 11.*
+
 ## Spreading your risk
 
 Redundancy only helps if copies do not fail together, so spread them across failure domains. In the cloud, run instances across at least two, preferably three, availability zones in a region; zones have separate power, cooling and networking, and providers design them to fail independently. Kubernetes topology spread constraints and pod anti-affinity keep replicas of one service off the same node and zone. Use managed databases in multi-zone configurations.
@@ -284,6 +328,10 @@ print("but losing zone-a removes", sum(z == "zone-a" for _, z in replicas), "of 
 
 Spread redundant copies across zones and other failure domains, and look for hidden shared dependencies that would take every copy down together.
 
+![Spreading your risk](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-12-spreading-your-risk.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 12.*
+
 ## The CAP theorem
 
 The CAP theorem, conjectured by Eric Brewer and proved by Seth Gilbert and Nancy Lynch in 2002, says that when a network partition separates replicas of data, a system must choose between consistency (every read sees the latest write, in the strong, linearizable sense) and availability (every request to a non-failed node gets a non-error response). It cannot guarantee both during the partition.
@@ -305,6 +353,10 @@ for mode in ("CP", "AP"):
 
 During a network partition a replicated system must give up either strong consistency or availability, and partition tolerance itself is not optional.
 
+![The CAP theorem](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-13-the-cap-theorem.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 13.*
+
 ## AP or CP in practice
 
 The choice is rarely all or nothing. Within one system, different data can make different choices: a stock count for a limited-edition sale may need CP behavior, while the product catalog and reviews can be AP. Even within a database, settings choose per request: Cassandra and DynamoDB let you pick consistency levels (for example `QUORUM` or strongly consistent reads), trading latency and availability for consistency per operation. Also remember that partitions are rare; most of the time the real trade-off is between latency and consistency, which the PACELC formulation makes explicit.
@@ -321,6 +373,10 @@ account balance (bank)        CP*     *with an agreed offline limit, reconciled 
 ```
 
 Choose consistency or availability per piece of data based on the cost of a wrong answer versus no answer, and remember businesses often reconcile instead.
+
+![AP or CP in practice](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-14-ap-or-cp-in-practice.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 14.*
 
 ## Chaos engineering and game days
 
@@ -344,6 +400,10 @@ print(f"killed {victim}; error rate {error_rate:.2%}; hypothesis {'holds' if hyp
 
 Chaos engineering tests resilience with controlled, hypothesis-driven fault injection, and game days rehearse how people respond to major failures.
 
+![Chaos engineering and game days](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-15-chaos-engineering-and-game-days.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 15.*
+
 ## Blame and learning from failure
 
 When something goes wrong, organizations that look for someone to blame learn less. People hide mistakes, avoid risky but necessary changes, and stop reporting near misses, so the same failures happen again. Most incidents in complex systems have several contributing causes, such as a confusing tool, a missing alert, time pressure and an untested assumption, not one careless person.
@@ -359,3 +419,7 @@ outcome: fewer reports next time    outcome: near misses reported and fixed earl
 ```
 
 Blameless reviews treat incidents as system problems to learn from, which surfaces more information and makes the organization more resilient over time.
+
+![Blame and learning from failure](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency-16-blame-and-learning-from-failure.png)
+
+*Source: [`diagrams/resiliency.drawio`](/content/15_Building_Microservices/12_Resiliency/diagrams/resiliency.drawio), page 16.*
