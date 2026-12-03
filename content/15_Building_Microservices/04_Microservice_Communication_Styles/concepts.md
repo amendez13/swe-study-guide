@@ -19,6 +19,10 @@ print(f"full: {len(full) / 1024:.0f} KiB, slim: {len(slim) / 1024:.0f} KiB")
 
 Inter-process calls are about a million times slower than local calls, so interfaces must be coarse-grained and payloads deliberate.
 
+![From in-process to inter-process: performance](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-1-from-in-process-to-inter-process-performance.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 1.*
+
 ## From in-process to inter-process: changing interfaces
 
 Inside one codebase, changing a method signature is a refactoring: the compiler or IDE finds every caller and you fix them in one commit. Between services, the callers live in other repositories, owned by other teams, deployed on other schedules. A changed interface either breaks them or forces a coordinated release, which is exactly what microservices try to avoid.
@@ -38,6 +42,10 @@ print(consumer_v1(old), consumer_v1(added), consumer_v1(renamed))
 ```
 
 Changing a service interface affects callers you cannot refactor, so changes must be additive or run side by side with the old version.
+
+![From in-process to inter-process: changing interfaces](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-2-from-in-process-to-inter-process-changing.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 2.*
 
 ## From in-process to inter-process: error handling
 
@@ -65,6 +73,10 @@ for code in (200, 400, 404, 409, 429, 500, 503):
 
 Network calls fail in ways a caller cannot fully observe, so errors must be classified clearly and operations made safe to retry.
 
+![From in-process to inter-process: error handling](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-3-from-in-process-to-inter-process-error-handling.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 3.*
+
 ## Technology for inter-process communication
 
 There are many ways for services to talk: REST over HTTP, gRPC with Protocol Buffers, GraphQL, message brokers such as RabbitMQ, Kafka, Amazon SQS or Google Pub/Sub, WebSockets, server-sent events, and file drops in object storage. Teams often start by picking a technology because it is fashionable or familiar, and then bend their design to fit it.
@@ -83,6 +95,10 @@ large data handed over in batches    files in S3/GCS with a manifest
 
 Choose the communication style that fits the interaction first, and only then the technology that implements it well.
 
+![Technology for inter-process communication](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-4-technology-for-inter-process-communication.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 4.*
+
 ## Styles of communication and mixing them
 
 A useful taxonomy separates two axes. Synchronous blocking: the caller sends a request and waits for the response. Asynchronous nonblocking: the caller does not wait; it continues and handles the outcome later, or never. Within those, there are three common patterns. Request-response: the caller asks a specific service to do something and expects a reply, synchronously or asynchronously. Event-driven: a service announces that something happened, and any interested services react; the emitter does not know who listens. Common data: services communicate through a shared data source such as a file store or data lake.
@@ -100,6 +116,10 @@ communication styles
 ```
 
 Services communicate synchronously or asynchronously, through request-response, events or common data, and one system usually mixes all of them.
+
+![Styles of communication and mixing them](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-5-styles-of-communication-and-mixing-them.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 5.*
 
 ## Synchronous blocking: how it works and advantages
 
@@ -129,6 +149,10 @@ server.shutdown()
 
 Synchronous blocking calls are simple, familiar and easy to debug, which makes them the default when the caller needs an answer now.
 
+![Synchronous blocking: how it works and advantages](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-6-synchronous-blocking-how-it-works-and-advantages.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 6.*
+
 ## Synchronous blocking: disadvantages and where to use it
 
 The caller and the callee must both be available at the same moment (temporal coupling), and the caller's latency includes the callee's. Chains make it worse: if A calls B, B calls C and C calls D, the request fails if any of them fails and is as slow as their sum. A slow downstream also holds the caller's threads or connections; without time-outs, one degraded service can exhaust the pools of every service above it and cause a cascading failure.
@@ -147,6 +171,10 @@ print("request succeeds:", all(up.values()))
 ```
 
 Synchronous calls couple availability and latency along the chain, so keep chains short, set time-outs and use them only when an answer is needed now.
+
+![Synchronous blocking: disadvantages and where to use it](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-7-synchronous-blocking-disadvantages-and-where-to.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 7.*
 
 ## Asynchronous nonblocking: how it works and advantages
 
@@ -173,6 +201,10 @@ asyncio.run(main())
 
 Asynchronous communication frees the caller from waiting and lets producers and consumers run at different times and speeds.
 
+![Asynchronous nonblocking: how it works and advantages](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-8-asynchronous-nonblocking-how-it-works-and.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 8.*
+
 ## Asynchronous nonblocking: disadvantages and where to use it
 
 Asynchronous designs are harder to reason about. The outcome of an operation arrives later, possibly much later, so the user interface must show pending states. Messages can be delivered more than once (most brokers guarantee at-least-once delivery), so consumers must be idempotent. Ordering is only guaranteed in limited scopes, such as a single Kafka partition or an SQS FIFO message group. Debugging needs correlation IDs and tracing across the broker, and a failed message needs somewhere to go: a dead-letter queue and someone who looks at it.
@@ -193,6 +225,10 @@ print(balance)
 ```
 
 Asynchronous messaging brings redelivery, ordering limits and delayed outcomes, so use it where waiting is unnecessary and build idempotent consumers.
+
+![Asynchronous nonblocking: disadvantages and where to use it](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-9-asynchronous-nonblocking-disadvantages-and.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 9.*
 
 ## Communication through common data: implementation
 
@@ -219,6 +255,10 @@ print(ready, json.load(open(os.path.join(drop, ready[0]))))
 
 Common-data communication publishes files or tables to a shared location in a stable format, written atomically so readers never see partial data.
 
+![Communication through common data: implementation](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-10-communication-through-common-data-implementation.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 10.*
+
 ## Communication through common data: trade-offs and where to use it
 
 Its advantages are simplicity and reach. Almost any technology can read and write files, so it works with legacy systems, partners and analytics tools. It handles large volumes well; moving 50 GB as files is far more efficient than 50 million API calls. Producers and consumers are fully decoupled in time.
@@ -236,6 +276,10 @@ best for               batch, partners, data     interactive flows
 ```
 
 Common data is excellent for large, batch-oriented and partner integrations, but its latency and lack of acknowledgments rule it out for interactive work.
+
+![Communication through common data: trade-offs and where to use it](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-11-communication-through-common-data-trade-offs.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 11.*
 
 ## Request-response: synchronous versus asynchronous
 
@@ -262,6 +306,10 @@ print(pending.pop(reply["correlation_id"]), "->", "reserved" if reply["ok"] else
 
 Request-response can be synchronous over HTTP or gRPC, or asynchronous over queues with a reply-to address and a correlation ID.
 
+![Request-response: synchronous versus asynchronous](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-12-request-response-synchronous-versus-asynchronous.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 12.*
+
 ## Request-response: where to use it
 
 Request-response fits when the caller needs a specific service to do a specific thing and needs to know the result: reserve stock, authorize a payment, fetch a price, validate an address. The caller knows who it is talking to and what it wants, so the interaction reads like a command or a query. The caller must also handle failure: if the reservation fails, checkout must stop or try another warehouse.
@@ -278,6 +326,10 @@ interaction                          style
 ```
 
 Use request-response for commands and queries aimed at one known service whose result the caller needs, synchronously if fast and asynchronously if slow.
+
+![Request-response: where to use it](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-13-request-response-where-to-use-it.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 13.*
 
 ## Event-driven communication: implementation
 
@@ -302,6 +354,10 @@ publish({"type": "OrderPlaced", "event_id": "e-1", "order_id": "o-9", "total_cen
 
 Event-driven services publish facts to a broker without knowing who listens, and each subscriber decides how to react.
 
+![Event-driven communication: implementation](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-14-event-driven-communication-implementation.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 14.*
+
 ## What's in an event
 
 An event can carry just an ID ("order o-9 changed") or the full details (every field of the order). Thin events, sometimes called event notifications, are small and leak little data, but every consumer that needs details must call back to the publisher, which adds load and recreates synchronous coupling. Worse, by the time the consumer calls back the data may have changed again, so it sees a later state than the event described.
@@ -324,6 +380,10 @@ print("extra calls per thin event:", consumers_needing_details)    # each consum
 
 Thin events are small but force callbacks, while detailed events let consumers act alone at the cost of a larger contract and more data exposure.
 
+![What's in an event](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-15-what-s-in-an-event.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 15.*
+
 ## Event-driven communication: where to use it
 
 Events fit when something happened that several parts of the system may care about, now or in the future. Adding a new consumer requires no change to the publisher: a fraud-scoring service can start listening to `OrderPlaced` without the orders team doing anything. That makes events a strong tool for loose coupling and for keeping read-only copies of data in other services.
@@ -340,6 +400,10 @@ print(subscribers["OrderPlaced"], "publisher changes:", publisher_changes)
 ```
 
 Use events for facts that many or future services may care about, and switch to commands or workflows when the publisher needs the outcome.
+
+![Event-driven communication: where to use it](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-16-event-driven-communication-where-to-use-it.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 16.*
 
 ## Proceed with caution
 
@@ -368,3 +432,7 @@ print("dead-lettered:", dead_letter, "after", attempts["m2"], "attempts")
 ```
 
 Asynchronous communication needs retry limits, dead-letter queues, lag monitoring and correlation IDs, so adopt it deliberately and add the tooling with it.
+
+![Proceed with caution](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles-17-proceed-with-caution.png)
+
+*Source: [`diagrams/communication-styles.drawio`](/content/15_Building_Microservices/04_Microservice_Communication_Styles/diagrams/communication-styles.drawio), page 17.*
