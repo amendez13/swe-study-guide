@@ -16,6 +16,10 @@ search results missing       indexer consumer lag of 3 hours after a redeploy
 
 With many services, symptoms appear far from causes, so telemetry must let you follow a request across the whole system.
 
+![Why production gets harder with microservices](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-1-why-production-gets-harder-with-microservices.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 1.*
+
 ## From one server to many services
 
 The difficulty grows in stages. With one service on one server, you check the host's CPU, memory and disk, and read one log file. With one service on several servers behind a load balancer, you need to aggregate: errors may affect only one instance, so you look at metrics across all hosts and at per-instance outliers, and you need logs collected from every machine. The load balancer's own metrics (healthy targets, response codes) become important.
@@ -32,6 +36,10 @@ print(f"fleet average {fleet:.1%}, outliers {outliers}")
 ```
 
 Moving from one server to many instances and many services makes aggregated logs, metrics and request correlation a requirement.
+
+![From one server to many services](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-2-from-one-server-to-many-services.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 2.*
 
 ## Observability versus monitoring
 
@@ -50,6 +58,10 @@ print(all(event[k] == v for k, v in question.items()), event["db_pool_wait_ms"])
 ```
 
 Monitoring watches known signals, while observability is the ability to answer new questions from rich, connected telemetry.
+
+![Observability versus monitoring](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-3-observability-versus-monitoring.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 3.*
 
 ## Log aggregation: start here, with a common format
 
@@ -71,6 +83,10 @@ log("payment_declined", trace_id="4bf92f35", reason="insufficient_funds", amount
 ```
 
 Aggregate logs from every instance first, and write them as structured events with shared field names so they can be queried across services.
+
+![Log aggregation: start here, with a common format](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-4-log-aggregation-start-here-with-a-common-format.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 4.*
 
 ## Correlating, timing and storing logs
 
@@ -95,6 +111,10 @@ print(trace_id, outgoing["traceparent"].split("-")[1] == trace_id)
 
 Propagate one trace or correlation ID through every call and message, treat cross-host timestamps as approximate, and manage log volume and cost.
 
+![Correlating, timing and storing logs](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-5-correlating-timing-and-storing-logs.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 5.*
+
 ## Metrics aggregation and cardinality
 
 Metrics are numbers aggregated over time: request rate, error count, latency histograms, queue depth, CPU. They are cheap to store and fast to query because each time series keeps only numbers. Prometheus is the common open-source choice: it scrapes `/metrics` endpoints, stores time series identified by a metric name and labels, and is queried with PromQL. Alternatives and back ends include Grafana Mimir, Thanos, VictoriaMetrics, Datadog and cloud services. OpenTelemetry metrics can export to most of them.
@@ -114,6 +134,10 @@ print("with customer_id:", series * 1_000_000)
 ```
 
 Metrics are cheap, aggregated time series, but every label multiplies the number of series, so high-cardinality IDs belong in logs and traces instead.
+
+![Metrics aggregation and cardinality](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-6-metrics-aggregation-and-cardinality.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 6.*
 
 ## Distributed tracing: how it works
 
@@ -142,6 +166,10 @@ show()
 
 A distributed trace links spans across services through propagated context, showing where a request spent its time and where it failed.
 
+![Distributed tracing: how it works](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-7-distributed-tracing-how-it-works.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 7.*
+
 ## Implementing distributed tracing
 
 OpenTelemetry (OTel), a CNCF project formed in 2019 by merging OpenTracing and OpenCensus, is the standard way to instrument services. It provides APIs and SDKs for most languages, automatic instrumentation for common frameworks and clients (HTTP servers, gRPC, database drivers, Kafka clients), the OTLP wire protocol, and the Collector, a vendor-neutral agent that receives, processes (for example tail-sampling or dropping attributes) and exports telemetry. Instrument once with OTel and you can switch back ends without touching code.
@@ -166,6 +194,10 @@ with tracer.start_as_current_span("charge_card") as span:
 
 Instrument services with OpenTelemetry, export through the Collector, propagate context everywhere including queues, and add business attributes to key spans.
 
+![Implementing distributed tracing](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-8-implementing-distributed-tracing.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 8.*
+
 ## SLAs, SLOs and SLIs
 
 To know whether you are doing well, define it. A service-level indicator (SLI) is a measurement of service behavior that users care about, usually a ratio of good events to total events: the proportion of requests that succeed, or that complete within 300 ms. A service-level objective (SLO) is a target for an SLI over a window: "99.9% of checkout requests succeed over 28 days". A service-level agreement (SLA) is a contract with customers, usually with financial penalties if missed, and its targets should be looser than your internal SLOs so you have room to react.
@@ -183,6 +215,10 @@ for slo in (0.99, 0.999, 0.9999):
 ```
 
 SLIs measure what users experience, SLOs set internal targets for them over a window, and SLAs are looser contractual promises with penalties.
+
+![SLAs, SLOs and SLIs](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-9-slas-slos-and-slis.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 9.*
 
 ## Error budgets
 
@@ -204,6 +240,10 @@ print(f"burn rate {burn_rate} for 1 h uses {burn_rate / (30 * 24):.0%} of a 30-d
 
 An error budget is the failure an SLO allows, spent on change while it lasts, and its burn rate is a better alert signal than raw error spikes.
 
+![Error budgets](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-10-error-budgets.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 10.*
+
 ## Alerting without alert fatigue
 
 Alerts should wake someone up only for problems that matter to users and need human action now. Some problems are worse than others: a total checkout outage deserves a page at 3 a.m.; one pod restarting, high CPU on one host or a single failed batch job usually does not. Route lower-urgency problems to tickets or dashboards for working hours.
@@ -222,6 +262,10 @@ print("keep:", [name for name, acted in pages if acted])
 ```
 
 Page only on user-facing symptoms that need action now, attach runbooks, and prune noisy alerts to prevent alert fatigue.
+
+![Alerting without alert fatigue](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-11-alerting-without-alert-fatigue.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 11.*
 
 ## Semantic monitoring and real user monitoring
 
@@ -243,6 +287,10 @@ for minute, expected in expected_per_min.items():
 
 Semantic monitoring checks business outcomes such as orders per minute, and real user monitoring measures what actual users experience on their devices.
 
+![Semantic monitoring and real user monitoring](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-12-semantic-monitoring-and-real-user-monitoring.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 12.*
+
 ## Testing in production as an observability tool
 
 Several production testing techniques double as monitoring. Synthetic transactions run scripted user journeys continuously, for example logging in and searching every minute from several regions, so you find breakage before customers report it and outside busy hours. Smoke tests run a short set of checks right after each deployment and trigger rollback on failure. Both need safeguards so fake activity does not trigger real effects (topic 9).
@@ -260,6 +308,10 @@ for region, runs in synthetic_runs.items():
 ```
 
 Synthetic transactions, smoke tests, canaries, A/B tests and parallel runs all test in production, and each depends on telemetry that can tell variants apart.
+
+![Testing in production as an observability tool](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-13-testing-in-production-as-an-observability-tool.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 13.*
 
 ## Chaos engineering and standardization
 
@@ -281,6 +333,10 @@ for name, fields in services.items():
 
 Chaos experiments test both resilience and observability, and standard telemetry fields and metrics make every service observable in the same way.
 
+![Chaos engineering and standardization](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-14-chaos-engineering-and-standardization.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 14.*
+
 ## Selecting observability tools
 
 When you choose tools, a few criteria matter more than feature lists. Democratic: everyone who builds and runs services, not just a central operations team, should be able to use the tools and afford to send data to them; pricing that discourages instrumentation hurts. Easy to integrate: support for OpenTelemetry and standard protocols, so services instrument once and back ends can change. Context: from an alert you should be able to jump to the related dashboard, traces and logs for the same time range and service.
@@ -299,6 +355,10 @@ fits our scale        what does it cost at 10x today's volume?
 
 Choose observability tools that everyone can use, that accept open standards, that connect signals, that show data in near real time and that fit your scale and budget.
 
+![Selecting observability tools](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-15-selecting-observability-tools.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 15.*
+
 ## The expert in the machine and getting started
 
 Many tools promise automated insight: anomaly detection, root-cause suggestions, AI-assisted incident analysis. They can help, especially in pointing at unusual metrics or correlating changes with incidents, but they do not replace people who understand the system. Automated detectors produce false positives, and their explanations are only as good as the telemetry behind them. Treat them as assistants that speed up investigation, not as on-call engineers.
@@ -316,3 +376,7 @@ step  capability                                   rough effort
 ```
 
 Automated analysis helps but does not replace understanding, and observability is best built in stages: logs, metrics, traces, SLOs, then synthetic and business checks.
+
+![The expert in the machine and getting started](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability-16-the-expert-in-the-machine-and-getting-started.png)
+
+*Source: [`diagrams/observability.drawio`](/content/15_Building_Microservices/10_From_Monitoring_to_Observability/diagrams/observability.drawio), page 16.*
