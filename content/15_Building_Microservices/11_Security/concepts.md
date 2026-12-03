@@ -19,6 +19,10 @@ Defense in depth means layering several independent controls so that one failure
 
 Give each identity only the access it needs and layer independent controls, so one compromised component cannot reach everything.
 
+![Least privilege and defense in depth](/content/15_Building_Microservices/11_Security/diagrams/security-1-least-privilege-and-defense-in-depth.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 1.*
+
 ## Automation and security in the delivery process
 
 Microservices multiply the number of things to secure: more services, credentials, dependencies, images and deployments. Doing security by hand does not scale, so automate it. Rotate credentials automatically, provision infrastructure from reviewed code, rebuild images regularly with patched base layers, and enforce policies with tools such as Open Policy Agent (OPA) Gatekeeper or Kyverno, which can reject Kubernetes workloads that run as root or pull images from untrusted registries.
@@ -40,6 +44,10 @@ print("pipeline blocked:" if blocking else "pipeline ok", blocking)
 
 Automate security controls and put scanning, secret detection, policy checks and signing into every service's pipeline, because manual review cannot keep up.
 
+![Automation and security in the delivery process](/content/15_Building_Microservices/11_Security/diagrams/security-2-automation-and-security-in-the-delivery-process.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 2.*
+
 ## The five functions of cybersecurity
 
 The US National Institute of Standards and Technology (NIST) Cybersecurity Framework groups security work into functions. The original five are Identify, Protect, Detect, Respond and Recover; version 2.0, published in 2024, added a sixth, Govern, covering strategy, roles and policy. The framework is useful because teams tend to over-invest in Protect and neglect the rest.
@@ -57,6 +65,10 @@ recover   restore from tested backups, rebuild from code, post-incident review
 ```
 
 The NIST functions (Identify, Protect, Detect, Respond, Recover, plus Govern since CSF 2.0) remind teams that security is more than prevention.
+
+![The five functions of cybersecurity](/content/15_Building_Microservices/11_Security/diagrams/security-3-the-five-functions-of-cybersecurity.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 3.*
 
 ## Credentials: user credentials and secrets
 
@@ -82,6 +94,10 @@ print(verify("correct horse battery staple", salt, stored), verify("guess", salt
 ```
 
 Hash user passwords with a slow, salted algorithm, and keep machine secrets in a secrets manager that injects them at runtime, never in code or images.
+
+![Credentials: user credentials and secrets](/content/15_Building_Microservices/11_Security/diagrams/security-4-credentials-user-credentials-and-secrets.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 4.*
 
 ## Rotation, revocation and limiting scope
 
@@ -111,6 +127,10 @@ store.revoke(tok); print(store.valid(tok, t + 60))             # or is revoked a
 
 Assume credentials leak, so make them short-lived, revocable at once and limited to the narrowest scope that works.
 
+![Rotation, revocation and limiting scope](/content/15_Building_Microservices/11_Security/diagrams/security-5-rotation-revocation-and-limiting-scope.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 5.*
+
 ## Patching, backups and rebuild
 
 Many breaches exploit known vulnerabilities for which a patch already existed. With microservices you must patch many layers: the host operating system, the container base image, the language runtime and every library in every service. Containers make this tractable if you rebuild images regularly and redeploy automatically, even when your own code has not changed. Managed platforms (PaaS, FaaS, managed Kubernetes node pools) take some layers off your hands. Track what runs where, so when a critical vulnerability is announced you can list every affected service within minutes.
@@ -135,6 +155,10 @@ print("restore verified" if n_prod == n_restored else "restore FAILED", n_restor
 
 Patch every layer by rebuilding images regularly, test backup restores so backups are known to work, and keep environments rebuildable from code.
 
+![Patching, backups and rebuild](/content/15_Building_Microservices/11_Security/diagrams/security-6-patching-backups-and-rebuild.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 6.*
+
 ## Implicit trust versus zero trust
 
 Implicit trust assumes that anything inside the network perimeter is friendly: once traffic is inside the data center or VPC, services accept it without authentication. It is simple, and many systems still work this way. The problem is that one compromised machine, whether through a vulnerable library or stolen credentials, can then reach everything, and attackers move sideways freely.
@@ -156,6 +180,10 @@ print("implicit trust allows:", implicit(attacker), "| zero trust allows:", zero
 
 Implicit trust lets anything inside the network move freely, while zero trust authenticates every request, and real systems choose a point on that spectrum per service.
 
+![Implicit trust versus zero trust](/content/15_Building_Microservices/11_Security/diagrams/security-7-implicit-trust-versus-zero-trust.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 7.*
+
 ## Data in transit: server and client identity
 
 When services talk over a network, four questions matter: is the server who it claims to be, is the client who it claims to be, can anyone read the data, and can anyone change it? TLS answers the first: the server presents a certificate signed by a trusted certificate authority, and the client checks the name. On the public internet, ACME and Let's Encrypt automate certificates; internally, cert-manager or a mesh's built-in CA issues them. Never disable certificate verification in a client "just for now".
@@ -175,6 +203,10 @@ spec:
 ```
 
 TLS proves the server's identity, and mutual TLS or tokens prove the client's, with service meshes automating short-lived workload certificates.
+
+![Data in transit: server and client identity](/content/15_Building_Microservices/11_Security/diagrams/security-8-data-in-transit-server-and-client-identity.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 8.*
 
 ## Data in transit: visibility and manipulation
 
@@ -202,6 +234,10 @@ print(verify(body, now, sig, now), verify(body.replace("in_9", "in_8"), now, sig
 
 Encrypt all traffic, including internal traffic, and sign messages that pass through intermediaries so tampering and replays can be detected.
 
+![Data in transit: visibility and manipulation](/content/15_Building_Microservices/11_Security/diagrams/security-9-data-in-transit-visibility-and-manipulation.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 9.*
+
 ## Data at rest
 
 Data at rest, in databases, object stores, queues, caches and backups, needs protection too. Go with well-known, well-reviewed tools: AES-256-GCM through a standard library or the database's built-in encryption, never a home-made cipher. Most managed services encrypt storage by default (Amazon S3 has encrypted new objects by default since January 2023), which protects against stolen disks but not against someone with valid database access.
@@ -222,6 +258,10 @@ rotate master key -> re-encrypt data keys only, not all the data
 ```
 
 Protect stored data with standard encryption, extra protection for the most sensitive fields, minimal collection, and keys managed in a KMS through envelope encryption.
+
+![Data at rest](/content/15_Building_Microservices/11_Security/diagrams/security-10-data-at-rest.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 10.*
 
 ## Service-to-service authentication
 
@@ -244,6 +284,10 @@ print(authorize("spiffe://shop/ns/search/sa/search", "POST", "/charges"))
 ```
 
 Services authenticate each other with mTLS identities or short-lived OAuth tokens, and each receiver enforces which callers may do which operations.
+
+![Service-to-service authentication](/content/15_Building_Microservices/11_Security/diagrams/security-11-service-to-service-authentication.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 11.*
 
 ## Human authentication and single sign-on
 
@@ -269,6 +313,10 @@ print(service_accepts({"verified_claims": {"iss": TRUSTED_ISSUER, "sub": "u-17"}
 
 Users sign on once through an identity provider using OIDC or SAML, an edge gateway handles the flow, and services validate tokens rather than trusting headers.
 
+![Human authentication and single sign-on](/content/15_Building_Microservices/11_Security/diagrams/security-12-human-authentication-and-single-sign-on.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 12.*
+
 ## Fine-grained authorization and the confused deputy
 
 Authentication says who the caller is; authorization decides what they may do. Coarse rules ("is staff") belong at the edge, but fine-grained rules ("may this user see invoice 9?", "may this support agent refund more than 500 EUR?") depend on domain data, so they belong in the service that owns that data. Keep roles and rules close to the domain logic, and centralize only identity and broad group membership.
@@ -293,6 +341,10 @@ print(get_invoice(10, end_user="u-17"))
 
 Fine-grained authorization belongs in the service that owns the data, and it must check the end user's rights on each object to avoid the confused deputy problem.
 
+![Fine-grained authorization and the confused deputy](/content/15_Building_Microservices/11_Security/diagrams/security-13-fine-grained-authorization-and-the-confused.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 13.*
+
 ## Centralized versus decentralized authorization
 
 One approach is centralized, upstream authorization: the gateway or a central service decides whether each request is allowed before it reaches the services. It is easy to audit, but the central component must understand every service's domain rules, which couples it to all of them and makes it a bottleneck for change. It also tends to make only coarse decisions, leaving object-level checks undone.
@@ -313,6 +365,10 @@ print(can("refund", agent, amount=20_000), can("refund", agent, amount=90_000), 
 ```
 
 Authenticate at the edge but authorize inside each service, using shared policy tooling such as OPA, Cedar or Zanzibar-style systems to keep rules consistent.
+
+![Centralized versus decentralized authorization](/content/15_Building_Microservices/11_Security/diagrams/security-14-centralized-versus-decentralized-authorization.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 14.*
 
 ## JSON Web Tokens
 
@@ -342,3 +398,7 @@ print(verify(tok, key, "invoices", now), verify(tok, key, "payments", now), veri
 ```
 
 JWTs carry signed identity claims between services, but every service must validate signature, issuer, audience and expiry, and short lifetimes stand in for revocation.
+
+![JSON Web Tokens](/content/15_Building_Microservices/11_Security/diagrams/security-15-json-web-tokens.png)
+
+*Source: [`diagrams/security.drawio`](/content/15_Building_Microservices/11_Security/diagrams/security.drawio), page 15.*
