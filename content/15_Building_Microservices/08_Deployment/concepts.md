@@ -17,6 +17,10 @@ print(f"{len(alive)}/{len(instances)} instances serving: {alive}")
 
 One logical service becomes several instances spread across zones and several environments, and the physical layout is what determines resilience.
 
+![From logical to physical: instances and environments](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-1-from-logical-to-physical-instances-and.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 1.*
+
 ## The database: deployment and scaling
 
 Each service should own its data logically, but that does not require one database server per service. A common setup is a shared database cluster, such as one managed PostgreSQL instance, hosting a separate database or schema per service with separate credentials. That keeps ownership clear and cost low, while giving up some isolation: services share CPU, I/O, connections and maintenance windows, so one service's heavy query can slow others.
@@ -32,6 +36,10 @@ managed cluster + read replicas        medium      medium read-heavy services, r
 ```
 
 Logical data ownership per service can sit on shared or dedicated database servers, and the physical choice trades isolation against cost.
+
+![The database: deployment and scaling](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-2-the-database-deployment-and-scaling.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 2.*
 
 ## Isolated execution
 
@@ -50,6 +58,10 @@ containers:
 ```
 
 Run each service instance in its own isolated environment, usually a container with resource limits, so one service cannot starve or break another.
+
+![Isolated execution](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-3-isolated-execution.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 3.*
 
 ## Automation and infrastructure as code
 
@@ -73,6 +85,10 @@ resource "aws_sqs_queue" "orders" {
 ```
 
 Automate every deployment step and describe infrastructure as code, because manual work does not scale to many services and environments.
+
+![Automation and infrastructure as code](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-4-automation-and-infrastructure-as-code.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 4.*
 
 ## Zero-downtime deployment
 
@@ -98,6 +114,10 @@ while old:
 
 Zero-downtime deployment swaps instances gradually or all at once while traffic flows, which requires readiness checks, graceful draining and version compatibility.
 
+![Zero-downtime deployment](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-5-zero-downtime-deployment.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 5.*
+
 ## Desired state management and GitOps
 
 In desired state management, you declare what should be running (service `orders`, image digest X, four replicas, these settings) and a system continuously makes reality match. If an instance dies, a new one is started; if someone changes something by hand, it is reverted. Kubernetes is built this way: controllers compare desired and actual state in a loop. Prerequisites: deployments must be fully automated, services must start without manual steps, and instances must be disposable.
@@ -120,6 +140,10 @@ print(reconcile(desired, actual))
 
 Desired state management continuously reconciles reality with a declaration, and GitOps keeps that declaration in Git so deploys are pull requests.
 
+![Desired state management and GitOps](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-6-desired-state-management-and-gitops.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 6.*
+
 ## Physical machines and virtual machines
 
 Running services directly on physical machines gives the best raw performance and no virtualization overhead, but it is rarely the right unit of deployment for microservices. A machine is too large for one service, and putting many services on one machine without isolation recreates the noisy-neighbor and dependency problems. Bare metal still makes sense for specialized workloads, for very large steady fleets where the cost difference matters, or as the base on which you run containers.
@@ -137,6 +161,10 @@ print(f"one service per VM: {per_vm} instances; per container: {per_container} i
 ```
 
 Physical machines are too coarse and VMs isolate well but waste resources per small service, which is why containers became the usual unit.
+
+![Physical machines and virtual machines](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-7-physical-machines-and-virtual-machines.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 7.*
 
 ## Containers and Docker
 
@@ -159,6 +187,10 @@ CMD ["python", "-m", "src.server", "--port", "8080"]
 
 Containers isolate processes cheaply by sharing the host kernel, and Docker's image format, now the OCI standard, makes them the natural unit for deploying services.
 
+![Containers and Docker](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-8-containers-and-docker.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 8.*
+
 ## Application containers and platform as a service
 
 Application containers are servers that host several applications in one process: Java application servers such as WildFly or WebLogic, Tomcat running several WAR files, or IIS hosting several .NET applications. They promised shared management, clustering and lower resource use. For microservices they are a poor fit: services share a JVM or process, so one service's memory leak or class-loading problem affects all; upgrading the server affects all; and isolation, monitoring and scaling per service are weak. Modern Java frameworks such as Spring Boot and Quarkus embed the web server in each service instead.
@@ -173,6 +205,10 @@ PaaS (Cloud Run, Heroku) good                   low         low      small teams
 ```
 
 Application servers share one process across services and fit microservices poorly, while a PaaS hides operations entirely in exchange for control.
+
+![Application containers and platform as a service](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-9-application-containers-and-platform-as-a-service.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 9.*
 
 ## Function as a service and WebAssembly
 
@@ -191,6 +227,10 @@ print(handler({"detail": {"id": "o-42"}}))
 ```
 
 Function as a service runs event-triggered code with no servers to manage, but cold starts, time and memory limits and fragmentation must be managed.
+
+![Function as a service and WebAssembly](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-10-function-as-a-service-and-webassembly.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 10.*
 
 ## Which deployment option is right for you
 
@@ -217,6 +257,10 @@ print(deployment_option(60, 80, False, False))
 
 Prefer the most managed option your services fit, move to containers and orchestration when you need control, and keep deployment principles the same throughout.
 
+![Which deployment option is right for you](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-11-which-deployment-option-is-right-for-you.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 11.*
+
 ## Container orchestration and Kubernetes concepts
 
 Once you have many containers, something must decide where they run, restart them when they fail, spread them across zones, scale them and route traffic to them. That is container orchestration, and Kubernetes is the dominant orchestrator. It came out of Google's experience with its internal Borg system and was released in 2014.
@@ -238,6 +282,10 @@ spec:
 
 Kubernetes schedules pods, keeps Deployments at their declared replica count and gives each set of pods a stable Service name, all through declarative objects.
 
+![Container orchestration and Kubernetes concepts](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-12-container-orchestration-and-kubernetes-concepts.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 12.*
+
 ## Multitenancy, federation, the CNCF and portability
 
 One Kubernetes cluster can host many teams. Soft multitenancy uses namespaces per team, role-based access control (RBAC), ResourceQuotas and NetworkPolicies, so teams cannot exceed their share or reach each other's pods without permission. It is not strong isolation, since tenants share the control plane and nodes; tools such as vcluster give each team a virtual cluster, and the strongest isolation is separate clusters. Many organizations run several clusters for regions, environments or blast-radius limits. Managing them together was once called federation; the KubeFed project was archived in 2023, and today tools such as Argo CD ApplicationSets, Karmada and Cluster API cover multi-cluster deployment.
@@ -257,6 +305,10 @@ spec:
 ```
 
 Kubernetes clusters can be shared with namespaces, RBAC and quotas or split into many clusters, and the CNCF ecosystem gives a common but not fully portable foundation.
+
+![Multitenancy, federation, the CNCF and portability](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-13-multitenancy-federation-the-cncf-and-portability.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 13.*
 
 ## Helm, operators, CRDs and Knative
 
@@ -282,6 +334,10 @@ spec:
 
 Helm packages applications, operators extend Kubernetes with domain-specific automation through CRDs, and Knative adds scale-to-zero serverless on top.
 
+![Helm, operators, CRDs and Knative](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-14-helm-operators-crds-and-knative.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 14.*
+
 ## Separating deployment from release and progressive delivery
 
 Deployment means installing a new version in production. Release means exposing it to users. Treating them as one moment makes every deploy a big-bang risk. Separating them lets you deploy at any time with the new behavior hidden or limited, then release gradually and roll back without redeploying. Feature toggles are the simplest tool: the code ships dark, and a flag turns it on for internal users, then a percentage of customers, then everyone (topic 3 covered toggles during migration).
@@ -304,6 +360,10 @@ print([is_enabled("new-checkout", u, flags) for u in ("qa-team", "u-01", "u-77")
 
 Separate deploying code from releasing features, then release progressively to growing audiences while metrics decide whether to continue.
 
+![Separating deployment from release and progressive delivery](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-15-separating-deployment-from-release-and.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 15.*
+
 ## Canary releases and parallel runs
 
 A canary release sends a small share of real traffic, say 1% to 5%, to the new version while the rest stays on the old one. You compare error rates, latency and business metrics between the two. If the canary is healthy, the share grows in steps (5%, 25%, 50%, 100%); if not, traffic returns to the old version. Argo Rollouts and Flagger automate the steps and the comparison, using metrics from Prometheus or a monitoring service. A canary needs enough traffic to be statistically meaningful, and both versions must be compatible because they run side by side.
@@ -323,3 +383,7 @@ print("rollback" if ratio > 2 else "promote to next step")
 ```
 
 Canary releases expose a new version to a small, growing share of traffic with automated comparison, and parallel runs verify correctness without exposing users.
+
+![Canary releases and parallel runs](/content/15_Building_Microservices/08_Deployment/diagrams/deployment-16-canary-releases-and-parallel-runs.png)
+
+*Source: [`diagrams/deployment.drawio`](/content/15_Building_Microservices/08_Deployment/diagrams/deployment.drawio), page 16.*
