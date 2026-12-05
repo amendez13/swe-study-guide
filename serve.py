@@ -34,6 +34,7 @@ MAX_QUIZ_BODY_BYTES = 256 * 1024
 # keeps its directory name for links but shows this title instead.
 TECHNOLOGY_TITLE_OVERRIDES = {
     "14_Designing_Data_Intensive_Applications": "Designing Data-Intensive Applications",
+    "16_Agent_Harness_and_Evals": "Agent Harnesses, Evals and Observability",
 }
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 import re
 import sys
 from pathlib import Path
@@ -242,6 +243,55 @@ def test_microservices_course_exposes_chapters_in_book_order() -> None:
 def test_microservices_cards_and_drills_link_to_real_cards() -> None:
     root = Path(__file__).resolve().parent.parent / "content"
     course = root / MICROSERVICES_DIR
+    link = re.compile(r"\(#([^/)]+)/([^/)]+)(?:/concepts/([a-z0-9-]+))?\)")
+    files = sorted(course.glob("*/*.md")) + [course / "technology_concepts.md"]
+    assert files
+    for path in files:
+        for tech_dir, topic_dir, slug in link.findall(path.read_text(encoding="utf-8")):
+            topic_path = root / tech_dir / topic_dir
+            assert topic_path.is_dir(), f"{path.name}: missing topic {tech_dir}/{topic_dir}"
+            if slug:
+                titles = concept_titles((topic_path / "concepts.md").read_text(encoding="utf-8"))
+                assert slug in {slugify(title) for title in titles}, f"{path}: missing card {topic_dir}/{slug}"
+
+
+HARNESS_DIR = "16_Agent_Harness_and_Evals"
+HARNESS_GROUPS = {
+    "Part 1 · A measured harness": [1, 2, 3],
+    "Part 2 · Durable and safe execution": [4, 5, 6, 7],
+    "Part 3 · Evals": [8, 9, 10],
+    "Part 4 · Scale, release and improve": [11, 12, 13],
+}
+# Topics written so far; each new topic appends its entry here.
+HARNESS_TOPICS: tuple[tuple[str, str], ...] = ()
+
+
+def test_agent_harness_course_exposes_written_topics_with_override_title() -> None:
+    index = serve_module.build_content_index()
+    tech = next(tech for tech in index["technologies"] if tech["dir"] == HARNESS_DIR)
+    topics = tech["topics"]
+
+    assert tech["title"] == "Agent Harnesses, Evals and Observability"
+    assert tech["hasTechnologyConcepts"] is True
+    root = Path(__file__).resolve().parent.parent / "content" / HARNESS_DIR
+    assert json.loads((root / "topic_groups.json").read_text(encoding="utf-8")) == HARNESS_GROUPS
+    assert [(topic["dir"], topic["group"]) for topic in topics] == list(HARNESS_TOPICS)
+    assert all(topic["notesFile"] == "notes.md" and topic["hasConcepts"] and topic["hasDrills"] for topic in topics)
+
+    for topic in topics:
+        concepts = (root / topic["dir"] / "concepts.md").read_text(encoding="utf-8")
+        drills = (root / topic["dir"] / "drills.md").read_text(encoding="utf-8")
+        assert 12 <= len(concept_titles(concepts)) <= 20, topic["dir"]
+        assert 6 <= drills.count("\n## ") <= 9, topic["dir"]
+        assert "![" not in drills, topic["dir"]
+        # One diagram (.png plus .drawio) per card is asserted in the diagrams phase, as for course 15.
+        for image in re.findall(r"!\[[^\]]*\]\(/content/([^)]+\.png)\)", concepts):
+            assert (root.parent / image).is_file(), image
+
+
+def test_agent_harness_cards_and_drills_link_to_real_cards() -> None:
+    root = Path(__file__).resolve().parent.parent / "content"
+    course = root / HARNESS_DIR
     link = re.compile(r"\(#([^/)]+)/([^/)]+)(?:/concepts/([a-z0-9-]+))?\)")
     files = sorted(course.glob("*/*.md")) + [course / "technology_concepts.md"]
     assert files
