@@ -17,7 +17,7 @@ A backend engineer who has finished the AI Engineering course and the LangChain 
 
 - [Part 1 · A measured harness](#16_Agent_Harness_and_Evals/01_Harness_Architecture_and_Task_Contracts), topics 1–3
   - [1. Harness architecture and task contracts](#16_Agent_Harness_and_Evals/01_Harness_Architecture_and_Task_Contracts): workflow or agent, a testable contract, baseline checks
-  - 2. Agent loop and tool contracts: a hand-written loop, adapter contract tests, tools as an interface
+  - [2. Agent loop and tool contracts](#16_Agent_Harness_and_Evals/02_Agent_Loop_and_Tool_Contracts): a hand-written loop, adapter contract tests, tools as an interface
   - 3. Instrumentation and trace design: correlated, cleaned and tested spans
 - Part 2 · Durable and safe execution, topics 4–7: durable state, permissions and approvals, failure recovery, context engineering
 - Part 3 · Evals, topics 8–10: error analysis and datasets, outcome and trajectory evaluation, judge design and validation
