@@ -1,6 +1,6 @@
 # Agent Harness and Evals: course outline
 
-Status: **outline only, revision 2** (after Codex review). No cards, drills, notes, diagrams or fixtures exist yet.
+Status: **revision 3** (after Codex review and Alex's decisions of 5 Dec 2026). Sources were checked on 5 Dec 2026; see `SOURCES-CHECK.md` in this folder. Cards cite only sources marked confirmed there.
 
 ## 0. Changes after Codex review
 
@@ -44,7 +44,7 @@ Codex's review is at `content/16_Agent_Harness_and_Evals/REVIEW.md` on branch `a
 
 ## 1. Course name, purpose, audience
 
-**Directory:** `content/16_Agent_Harness_and_Evals/`. Proposed site title: *Agent Harnesses, Evals and Observability*, via `TECHNOLOGY_TITLE_OVERRIDES` in `serve.py`.
+**Directory:** `content/16_Agent_Harness_and_Evals/`. Site title: *Agent Harnesses, Evals and Observability*, set through `TECHNOLOGY_TITLE_OVERRIDES` in `serve.py` (decided 5 Dec 2026).
 
 **Purpose.** A model on its own only predicts text. A useful agent is the model plus the code around it: the loop, the tools, the state, the limits, and the way it recovers when a step fails. That code is the harness. This course teaches you to build a harness on purpose, and to prove it works. You define what success means before you write a prompt. You trace every run from the start. You turn failures into eval cases, scorers and validated judges. Then you use them to decide what to ship. The harness and the evals are taught in one sequence, around one capstone agent, because a harness you cannot measure is one you cannot improve.
 
@@ -160,7 +160,7 @@ Proposed `topic_groups.json`:
 
 #### 03_Instrumentation_and_Trace_Design
 
-**Scope.** Every later topic needs traces, so instrument now. Design spans for runs, steps, model calls and tool calls. Correlate them with run and case IDs, sanitise them, and test them like code. Use local Phoenix, with a JSONL fallback when no service is running.
+**Scope.** Every later topic needs traces, so instrument now. Design spans for runs, steps, model calls and tool calls. Correlate them with run and case IDs, sanitise them, and test them like code. Use local Phoenix (source-available under the Elastic License 2.0, free to self-host), with a JSONL fallback when no service is running.
 
 **Planned cards (14)**
 1. What an agent trace must answer
@@ -188,7 +188,7 @@ Proposed `topic_groups.json`:
 - Design: Decide which fields go to traces, which to the event log and which to an audit table.
 - Interview: "What do you log for an agent, and what do you never log?"
 
-**Sources:** OpenTelemetry GenAI semantic conventions (4, 5, 8); OpenInference spec (6); Arize Phoenix docs (7, 11); Langfuse docs (14); DeepLearning.AI *Evaluating and Improving Agentic Applications* (1, 2); `15_Building_Microservices` observability topic as the OTel prerequisite.
+**Sources:** OpenTelemetry GenAI semantic conventions in `open-telemetry/semantic-conventions-genai`, status Development, names may still change (4, 5, 8); OpenInference spec (6); Arize Phoenix docs (7, 11); Langfuse docs (14); DeepLearning.AI *Evaluating and Improving Agentic Applications* (1, 2); `15_Building_Microservices` observability topic as the OTel prerequisite.
 
 ---
 
@@ -204,20 +204,20 @@ Proposed `topic_groups.json`:
 3. Which store is authoritative
 4. One event log for execution and business state
 5. Checkpoints and resume points
-6. Replay, resume and re-run
-7. Replaying without calling the model
+6. Journal replay, resume and re-run (LangGraph's "replay" means something else: it re-runs nodes and calls the model and tools again)
+7. Journal replay: rebuilding state without calling the model
 8. Launch, pause and resume APIs
 9. Worker ownership, leases and duplicate delivery
 10. Version numbers and stale state
 11. Cancellation versus disconnect
 12. Deadlines and backpressure
 13. Durable execution engines
-14. Framework mapping: LangGraph checkpointers and SDK sessions are not durable execution
+14. Framework mapping: checkpoints resume at super-step granularity, not with exactly-once side effects
 15. Retention and deletion of run data
 
 **Drills (8)**
 - R: Store run state in SQLite. Kill the run mid-way, resume it, and assert the event sequence matches the baseline.
-- R: Replay a journal and assert the adapter's call counter stays at zero.
+- R: Do a journal replay and assert the adapter's call counter stays at zero.
 - R: Two workers resume the same run. Add a lease and a version check so that only one wins.
 - R: Implement client disconnect and cancel separately, and test the terminal status of each.
 - D: Find the first inconsistent event in a corrupted event log.
@@ -225,7 +225,7 @@ Proposed `topic_groups.json`:
 - Design: Choose what a checkpoint stores for a three-hour run, and estimate its size.
 - Interview: "How do you make an agent run survive a deploy?"
 
-**Sources:** 12-Factor Agents (2, 4, 8, 9); LangGraph persistence docs (5, 14); OpenAI Agents SDK sessions docs (14); Temporal docs (13); `04_LangChain_and_LangGraph` topics 14 and 15 as prerequisite links (11).
+**Sources:** 12-Factor Agents (2, 4, 8, 9); LangGraph docs `/checkpointers` (5, 14), `/use-time-travel` (6) and `/interrupts` (8); OpenAI Agents SDK sessions docs (14); Temporal docs (13); `04_LangChain_and_LangGraph` topics 14 and 15 as prerequisite links (11).
 
 #### 05_Permissions_and_Approvals
 
@@ -320,7 +320,7 @@ Proposed `topic_groups.json`:
 - Design: Write the notes-file schema for a multi-session support case.
 - Interview: "Your agent gets worse after 30 turns. What do you check?"
 
-**Sources:** Anthropic *Effective context engineering for AI agents* (1-3, 6, 7, 9, 10, 12); 12-Factor Agents (4, 6); provider prompt-caching and context-editing docs (10, 13); Huyen ch 6 memory (11, linked to 10/06).
+**Sources:** Anthropic *Effective context engineering for AI agents* (1-3, 6, 7, 9, 12; tool-result clearing is not in this essay); 12-Factor Agents (4, 6); provider prompt-caching and context-editing docs (10, 13); Huyen ch 6 memory (11, linked to 10/06).
 
 ---
 
@@ -358,7 +358,7 @@ Proposed `topic_groups.json`:
 - Design: Write an annotation guideline for "correct escalation".
 - Interview: "You have a new agent and no evals. What do you do on day one?"
 
-**Sources:** Husain *Your AI Product Needs Evals* (1); Husain *A Field Guide to Rapidly Improving AI Products* (2, 15); Husain *AI Evals FAQ* (3-5, 11); *Who Validates the Validators?* (8); Huyen ch 4 (12-14, linked to 10/04).
+**Sources:** Husain *Your AI Product Needs Evals* (1); Husain *A Field Guide to Rapidly Improving AI Products* (2, 15); Husain *AI Evals FAQ* (3-5, 11); DeepLearning.AI *Evaluating and Improving Agentic Applications* (7, Cohen's kappa); *Who Validates the Validators?* (8); Huyen ch 4 (12-14, linked to 10/04).
 
 #### 09_Outcome_and_Trajectory_Evaluation
 
@@ -391,7 +391,7 @@ Proposed `topic_groups.json`:
 - Design: Write the eval plan for the capstone.
 - Interview: "The pass rate went up 3 points. Do you ship?"
 
-**Sources:** DeepLearning.AI *Evaluating AI Agents* (1, 5, 6, 8); DeepLearning.AI *Evaluating and Improving Agentic Applications* (6, 7); Inspect docs (13, 14); Huyen ch 3 and 6 (2, 15, linked to 10/03 and 10/06); pass^k primary source, to be verified (11).
+**Sources:** DeepLearning.AI *Evaluating AI Agents* (1, 5, 6, 8); DeepLearning.AI *Evaluating and Improving Agentic Applications* (6, 7); Inspect docs (13, 14); Huyen ch 3 and 6 (2, 15, linked to 10/03 and 10/06); tau-bench, arXiv 2406.12045, primary source for pass^k (11). The *Evaluating AI Agents* course page is taught with Arize but does not name Phoenix.
 
 #### 10_Judge_Design_and_Validation
 
@@ -424,7 +424,7 @@ Proposed `topic_groups.json`:
 - Design: Write a one-page judge validation report.
 - Interview: "How do you know your LLM judge is right?"
 
-**Sources:** Husain *Using LLM-as-a-Judge* (2-5); Husain *AI Evals FAQ* (1, 6, 7); *Who Validates the Validators?* (5, 9); Huyen ch 3 (13, 15, linked to 10/03); a statistics primary source for the prevalence correction (10-12), to be verified.
+**Sources:** Husain *Using LLM-as-a-Judge* (2-5); Husain *AI Evals FAQ* (1, 6, 7); *Who Validates the Validators?* (5, 9); Huyen ch 3 (13, 15, linked to 10/03); Rogan and Gladen (1978), primary source for the prevalence correction (10-12).
 
 ---
 
@@ -523,7 +523,7 @@ Proposed `topic_groups.json`:
 - Design: Write a monitoring runbook for the capstone.
 - Interview: "Tell me about an agent you built and how you made it better."
 
-**Sources:** Huyen ch 10 (5, 8, 9, linked to 10/10); Phoenix and Langfuse online evaluation docs (4); Husain *Field Guide* (12-14); `15_Building_Microservices` deployment and testing topics (10, 11).
+**Sources:** Huyen ch 10 (5, 8, 9, linked to 10/10); Phoenix and Langfuse evaluation docs (4); Husain *Field Guide* (12-14); `15_Building_Microservices` deployment and testing topics (10, 11).
 
 ## 4. Source crosswalks
 
@@ -566,9 +566,9 @@ Learners who mainly want evals can take 1-3, then 8-10, then 12.
 
 ## 6. Capstone
 
-**Mandatory track: a returns-desk agent.** It is a local simulator of order lookup and return requests, built with Python, SQLite, pytest, JSONL event fixtures, a scripted model adapter, OpenTelemetry Python with local Phoenix, and Inspect. All orders and actions are simulated, with no real customer data, payments or production endpoints. It runs on a laptop with no API key. *Live* drills add one provider under a fixed spending cap.
+**Mandatory track: a returns-desk agent.** It is a local simulator of order lookup and return requests, built with Python, SQLite, pytest, JSONL event logs, a scripted model adapter, OpenTelemetry Python with local Phoenix, and Inspect. All orders and actions are simulated, with no real customer data, payments or production endpoints. It runs on a laptop with no API key. *Live* drills add one provider under a fixed spending cap.
 
-**Optional track: a repo-maintenance agent.** It reads a small Git repo, runs tests in a container with no network, and proposes a fix on a branch. It is used for the sandbox drill in topic 5 and the initializer and feature-list drill in topic 11, where the long-running sources apply most directly.
+**Optional track: a repo-maintenance agent** (stays optional, decided 5 Dec 2026). It reads a small Git repo, runs tests in a container with no network, and proposes a fix on a branch. It is used for the sandbox drill in topic 5 and the initializer and feature-list drill in topic 11, where the long-running sources apply most directly.
 
 | After topic | Milestone and evidence |
 | --- | --- |
@@ -586,11 +586,15 @@ Learners who mainly want evals can take 1-3, then 8-10, then 12.
 | 12 | Regression gate in CI; a degraded variant fails it. |
 | 13 | Top failure fixed and proven on paired cases; a simulated alert with its denominator; decision record. |
 
-**Fixtures to author before the drills** (owned by this course, not other courses): the order database seed, 10 baseline cases, 40 eval cases with families, a 30-trace pack with worked labels, 60 judge-labelled examples, recorded adapter responses and fault-injection seeds. All of it is labelled synthetic. All thresholds are labelled as examples.
+**Where the code and fixtures live.** Not under `content/`. Starter code and fixtures will live in a separate, **planned** companion repo, suggested name `amendez13/agent-harness-capstone`. It does not exist yet. Planned contents: the order database seed, 10 baseline cases, 40 eval cases with families, a 30-trace pack with worked labels, 60 judge-labelled examples, recorded adapter responses and fault-injection seeds, all labelled synthetic.
+
+Until that repo exists, each drill says what to build and describes the data it needs inline (small tables, a few JSON lines), or says "from the planned companion repo". No drill claims a fixture file exists when it does not.
 
 ## 7. Drill format
 
-Each drill has a task, a starting snapshot, setup and imports, a question, a worked solution, expected output and cleanup. A topic's 8 drills are 4 runnable, 2 diagnosis, 1 design and 1 interview. A capstone milestone can be larger than a drill, but each drill must stand alone.
+Each drill has a task, a starting snapshot, setup and imports, a question, a worked solution, expected output and cleanup.
+
+**Spending cap for live drills.** Each of the four *live* drills (2: tool usability, 7: tool-result clearing, 10: live judge, 12: live model comparison) states a spending cap of **US$2 per drill run** and a request limit. With no API key set, the reader uses the recorded fallback responses described in the drill. No live drill is required to finish the course. A topic's 8 drills are 4 runnable, 2 diagnosis, 1 design and 1 interview. A capstone milestone can be larger than a drill, but each drill must stand alone.
 
 ## 8. Totals
 
@@ -617,23 +621,24 @@ Each drill has a task, a starting snapshot, setup and imports, a question, a wor
 
 **Fact-check at card-writing time** (pin versions and access dates in `research/course_outlines.md`):
 - **SDKs.** Check Claude Agent SDK, OpenAI Agents SDK and LangGraph for stop reasons, structured output, tool-result pairing, streaming and cancellation, sessions, and permission hooks. Do not assume the same semantics across vendors. SDK sessions are not durable execution.
-- **OTel GenAI conventions.** They were experimental at last check. Check their status, attribute and event names, exporter support and capture defaults, and how they line up with OpenInference. The baseline must work without Phoenix or Langfuse.
-- **Phoenix and Langfuse.** Check licences, local deployment steps and which features exist.
+- **OTel GenAI conventions.** Status is **Development** (checked 5 Dec 2026). They now live in `open-telemetry/semantic-conventions-genai`; the old opentelemetry.io page says "Moved". Spans are split into inference (`chat`), invoke-agent and execute-tool pages. Attribute names can still change, so cards 3.5 and 3.8 cite the repo and give a check date. The baseline must work without Phoenix or Langfuse.
+- **Phoenix and Langfuse.** Phoenix is under the Elastic License 2.0: source-available, free to self-host, not OSI open source. Never call it open source. Langfuse is mostly MIT with some separately licensed enterprise parts. Check local deployment steps and features at card time.
+- **Source attributions.** Cohen's kappa comes from DeepLearning.AI *Evaluating and Improving Agentic Applications*, not from Husain's judge guide. DeepLearning.AI *Evaluating AI Agents* is taught with Arize but its page does not name Phoenix.
 - **Inspect and MCP.** Check the current task, solver, scorer and sandbox APIs, and the current MCP transport and auth version.
 - **Provider caching and pricing.** Use official, versioned rules, and label every price in a drill as an assumption.
-- **Replay and writes.** Replaying recorded results is not the same as calling the model again, and a reducer does not make model calls deterministic. An idempotency key or a checkpoint does not guarantee exactly-once effects, and a timed-out write is ambiguous.
-- **pass@k and pass^k.** Define them from a primary source. State the independence assumption when deriving one from per-run probability. Report measured repeats when runs are correlated.
-- **Judge correction.** If a positive means "pass", the estimate is (observed positive rate + TNR − 1) / (TPR + TNR − 1). It assumes stable error rates and a denominator well away from zero. Show its uncertainty, do not silently clip it, and cite the primary source.
+- **Replay and writes.** "Journal replay" (this course's term) rebuilds state from recorded results without calling the model. LangGraph's "replay" re-runs nodes from a checkpoint and calls the model and tools again. A reducer does not make model calls deterministic. LangGraph keeps pending writes so finished nodes are not re-run when a sibling fails, but that is still not exactly-once for external side effects. An idempotency key or a checkpoint does not guarantee exactly-once effects, and a timed-out write is ambiguous.
+- **pass@k and pass^k.** pass^k comes from tau-bench (arXiv 2406.12045), which also scores by database state. State the independence assumption when deriving one from per-run probability. Report measured repeats when runs are correlated.
+- **Judge correction.** If a positive means "pass", the estimate is (observed positive rate + TNR − 1) / (TPR + TNR − 1). It assumes stable error rates and a denominator well away from zero. Show its uncertainty, do not silently clip it, and cite Rogan and Gladen (1978). Estimates can fall outside 0 to 1.
 - **Small samples.** 30 labels and 10 cases × 5 runs are learning exercises, not power guarantees. Any "enough repeats" claim needs a stated threshold and rationale.
 - **Source claims.** Verify what *Who Validates the Validators?* and Husain's guidance actually say. Teach the long-running articles as patterns tied to their experimental setup, not as universal gains.
 - **Monitoring.** Shadow runs must not write. Tail sampling cannot keep failures that were dropped upstream. Telemetry is not an audit log.
 
-**Open questions for Alex:**
-1. Keep the directory name, or use the longer title only through `TECHNOLOGY_TITLE_OVERRIDES`? I recommend the override.
-2. Where should capstone code and fixtures live? I propose `content/16_Agent_Harness_and_Evals/capstone/`. `serve.py` skips folders without a number prefix, but repo pre-commit hooks (black, flake8, mypy scope) will apply to any Python there.
-3. Is a spending-capped API key acceptable for the four *live* drills, or should they become optional too?
-4. Keep the optional repo-maintenance track, or drop it to save authoring time?
-5. A course folder with only this outline shows as an empty course in the site nav. Topic folders must exist before this merges to `main`.
+**Decisions (5 Dec 2026):**
+1. Site title *Agent Harnesses, Evals and Observability* through `TECHNOLOGY_TITLE_OVERRIDES`; the directory name stays.
+2. Capstone code and fixtures live in a planned companion repo (`amendez13/agent-harness-capstone`, not created yet), never under `content/`.
+3. The four live drills stay, each with a spending cap and recorded fallbacks.
+4. The repo-maintenance track stays optional.
+5. Topic folders are written in order, with tests, before content goes to `main`.
 
 ## 10. Rules for writing the cards later
 
