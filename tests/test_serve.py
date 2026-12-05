@@ -266,6 +266,7 @@ HARNESS_GROUPS = {
 HARNESS_TOPICS: tuple[tuple[str, str], ...] = (
     ("01_Harness_Architecture_and_Task_Contracts", "Part 1 · A measured harness"),
     ("02_Agent_Loop_and_Tool_Contracts", "Part 1 · A measured harness"),
+    ("03_Instrumentation_and_Trace_Design", "Part 1 · A measured harness"),
 )
 
 
