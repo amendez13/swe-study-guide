@@ -263,7 +263,7 @@ HARNESS_GROUPS = {
     "Part 4 · Scale, release and improve": [11, 12, 13],
 }
 # Topics written so far; each new topic appends its entry here.
-HARNESS_TOPICS: tuple[tuple[str, str], ...] = ()
+HARNESS_TOPICS: tuple[tuple[str, str], ...] = (("01_Harness_Architecture_and_Task_Contracts", "Part 1 · A measured harness"),)
 
 
 def test_agent_harness_course_exposes_written_topics_with_override_title() -> None:
